@@ -1,0 +1,1829 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>غرفة الأزمات</title>
+<meta name="claude:search" content="موقع ولعبة تفاعلية بالعربية لمحاكاة أزمات العلاقات العامة. يختار الزائر حالة (تسريب بيانات، حشرة في وجبة مطعم، تغريدات قديمة لسفيرة علامة، عيب في منتج)، ويتخذ أربعة قرارات تحت ضغط عدّاد، ويشوف مؤشرات الثقة والضغط الإعلامي وردود الجمهور، ثم يحصل على بطاقة نتيجة يشاركها كصورة. بمظهر غرفة عمليات داكنة.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Readex+Pro:wght@500;600;700&display=swap">
+<style>
+/* Layout concept: dark operations room. Landing = hero with a live monitor, then case files. Play = sticky HUD (timer + 3 gauges) above a feed/decision split. */
+:root{
+  --bg:#0a0d11;
+  --panel:#11161c;
+  --panel2:#171d25;
+  --line:#232c37;
+  --line2:#2f3a47;
+  --fg:#e9eef3;
+  --muted:#8c99a8;
+  --alarm:#ff4d3d;
+  --amber:#f2b134;
+  --ok:#2fd0a1;
+  --info:#5aa9ff;
+  --f-display:'Readex Pro','IBM Plex Sans Arabic',Tahoma,sans-serif;
+  --f-body:'IBM Plex Sans Arabic',Tahoma,system-ui,sans-serif;
+  --f-mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{background:var(--bg);scroll-behavior:smooth}
+body{
+  background-color:var(--bg);
+  background-image:
+    radial-gradient(ellipse 70% 40% at 50% -8%, rgba(255,77,61,.13), transparent 70%),
+    linear-gradient(rgba(255,255,255,.022) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.022) 1px, transparent 1px);
+  background-size:auto,40px 40px,40px 40px;
+  color:var(--fg);
+  font-family:var(--f-body);
+  font-size:16px;
+  line-height:1.7;
+  padding-block:0 0;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));
+  padding-right:max(16px, env(safe-area-inset-right, 0px));
+}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:60}
+.wrap{max-width:1120px;margin-inline:auto;min-width:0}
+h1,h2,h3,h4,p,ul,ol,figure{margin:0}
+ul,ol{padding:0;list-style:none}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;font-weight:600}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit}
+.mono{font-family:var(--f-mono)}
+.eyebrow{font-size:.82rem;color:var(--alarm);font-weight:600}
+
+/* Corner-tick frame used on key panels */
+.frame{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:3px}
+.frame::before,.frame::after{content:"";position:absolute;width:14px;height:14px;border:2px solid var(--alarm);pointer-events:none}
+.frame::before{top:-1px;right:-1px;border-left:0;border-bottom:0}
+.frame::after{bottom:-1px;left:-1px;border-right:0;border-top:0}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:600;padding:13px 26px;border-radius:4px;border:1px solid var(--line2);background:var(--panel2);cursor:pointer;transition:border-color .15s,transform .15s,background .15s;text-decoration:none}
+.btn:hover{border-color:var(--info)}
+.btn:focus-visible,.opt:focus-visible,.seg:focus-visible,.navlinks button:focus-visible{outline:2px solid var(--info);outline-offset:2px}
+.btn.primary{background:var(--alarm);border-color:var(--alarm);color:#1a0705}
+.btn.primary:hover{transform:translateY(-1px);border-color:#ff8276;background:#ff5b4b}
+.btn.ghost{background:transparent}
+.btn[disabled]{opacity:.6;cursor:wait}
+
+/* Nav */
+.nav{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:18px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--f-display);font-weight:700;font-size:1.08rem;background:none;border:0;cursor:pointer;padding:0}
+.brand svg{width:28px;height:28px;flex:none}
+.navlinks{display:flex;gap:4px}
+.navlinks button{background:none;border:0;color:var(--muted);padding:8px 12px;cursor:pointer;border-radius:4px}
+.navlinks button:hover{color:var(--fg)}
+
+/* Hero */
+.hero{display:grid;gap:40px;padding-block:24px 64px;align-items:center}
+@media(min-width:980px){.hero{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:64px;padding-block:56px 96px}}
+.hero-title{font-size:clamp(2.7rem,9.5vw,5.2rem);line-height:1.1;font-weight:700;margin-block:14px 18px}
+.hero-title em{font-style:normal;color:var(--alarm)}
+.lede{font-size:1.15rem;color:var(--muted);max-width:30em}
+.hero-cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+.proof{display:flex;gap:28px;flex-wrap:wrap;margin-top:36px;padding-top:20px;border-top:1px solid var(--line)}
+.proof li{display:grid;gap:0}
+.proof b{font-family:var(--f-display);font-size:1.5rem;line-height:1.3;font-variant-numeric:tabular-nums}
+.proof span{color:var(--muted);font-size:.85rem}
+
+/* Live monitor in hero */
+.monitor{display:grid;gap:14px;padding:16px;min-width:0}
+.mon-head{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:.8rem}
+.live{display:flex;align-items:center;gap:8px;font-weight:600}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--alarm);animation:pulse 1.4s infinite;flex:none}
+.mon-case{font-family:var(--f-mono);color:var(--muted);direction:ltr;unicode-bidi:isolate}
+.mon-timer{display:flex;align-items:center;gap:14px}
+.mon-count{font-family:var(--f-mono);font-size:2.6rem;line-height:1;font-weight:500;min-width:2.2ch;font-variant-numeric:tabular-nums}
+.monitor.hot .mon-count{color:var(--alarm)}
+.bar{height:4px;background:var(--line);border-radius:2px;overflow:hidden;flex:1}
+.bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--alarm),var(--amber))}
+.mon-feed{display:grid;gap:8px;min-height:176px;align-content:start}
+.meters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.meter{min-width:0}
+.mt{display:flex;align-items:baseline;justify-content:space-between;gap:6px;font-size:.78rem;color:var(--muted);white-space:nowrap}
+.mt .lbl{overflow:hidden;text-overflow:ellipsis}
+.mt b{font-family:var(--f-mono);color:var(--fg);font-weight:500;font-variant-numeric:tabular-nums}
+.mb{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:4px}
+.mb i{display:block;height:100%;width:0;background:var(--c,var(--ok));transition:width .7s cubic-bezier(.2,.8,.2,1),background .4s}
+.delta{font-family:var(--f-mono);font-size:.72rem;font-style:normal;margin-inline-start:4px;animation:rise 2.4s forwards}
+.delta.g{color:var(--ok)}
+.delta.b{color:var(--alarm)}
+
+/* Sections on landing */
+.section{padding-block:72px 8px;scroll-margin-top:12px}
+.sec-head{display:grid;gap:8px;margin-bottom:28px;max-width:40em}
+.sec-head h2{font-size:clamp(1.8rem,5.5vw,2.8rem);line-height:1.2}
+.sec-head p{color:var(--muted)}
+.steps{display:grid;gap:14px}
+@media(min-width:780px){.steps{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.step{display:grid;gap:8px;padding:20px;border:1px solid var(--line);background:var(--panel);border-radius:3px}
+.step .n{font-family:var(--f-mono);color:var(--alarm);font-size:.85rem}
+.step h3{font-size:1.2rem}
+.step p{color:var(--muted);font-size:.95rem}
+
+.setting{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+.setting>span{color:var(--muted);font-size:.9rem}
+.segs{display:inline-flex;border:1px solid var(--line2);border-radius:4px;overflow:hidden;background:var(--panel)}
+.seg{background:none;border:0;padding:8px 16px;cursor:pointer;color:var(--muted);font-size:.9rem;border-inline-start:1px solid var(--line)}
+.seg:first-child{border-inline-start:0}
+.seg:hover{color:var(--fg)}
+.seg.on{background:var(--fg);color:#0a0d11;font-weight:600}
+
+.grid{display:grid;gap:16px}
+@media(min-width:700px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1040px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.case{display:grid;gap:12px;align-content:start;padding:20px;min-width:0;transition:border-color .2s,transform .2s}
+.case:hover{border-color:var(--line2);transform:translateY(-2px)}
+.case-top{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:.78rem}
+.cnum{font-family:var(--f-mono);color:var(--muted);direction:ltr;unicode-bidi:isolate}
+.lvl{border:1px solid var(--line2);border-radius:999px;padding:0 12px;color:var(--muted)}
+.lvl.l1{color:var(--ok);border-color:#1d5a4a}
+.lvl.l2{color:var(--amber);border-color:#5a4513}
+.lvl.l3{color:var(--alarm);border-color:#5a2420}
+.case svg{width:38px;height:38px;fill:none;stroke:var(--fg);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.case h3{font-size:1.45rem;line-height:1.3}
+.case .sector{color:var(--muted);font-size:.88rem}
+.case .blurb{font-size:.95rem;color:#c5cfda}
+.case-meta{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:.82rem}
+.case-meta .best{color:var(--ok)}
+.case .btn{justify-self:start;margin-top:4px}
+.case.soon{opacity:.55;border-style:dashed}
+.case.soon:hover{transform:none;border-color:var(--line)}
+
+.footer{margin-top:88px;border-top:1px solid var(--line);padding-block:28px 40px;display:grid;gap:8px;color:var(--muted);font-size:.88rem}
+.footer b{color:var(--fg)}
+
+/* Brief */
+.brief{padding-block:12px 56px;display:grid;gap:22px;max-width:780px}
+.brief h1{font-size:clamp(2.2rem,8vw,3.6rem);line-height:1.15;font-weight:700}
+.file-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 18px;border-bottom:1px solid var(--line);background:var(--panel2);font-weight:600;font-size:.9rem}
+.stamp{border:1px solid var(--alarm);color:var(--alarm);padding:0 12px;border-radius:2px;font-size:.78rem;font-weight:600}
+.file-body{padding:18px;display:grid;gap:12px}
+.file-body p{max-width:42em}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.fact{background:var(--panel);padding:14px 18px}
+.fact b{display:block;font-family:var(--f-display);font-size:1.35rem;font-weight:600;font-variant-numeric:tabular-nums}
+.fact span{color:var(--muted);font-size:.82rem}
+.small{color:var(--muted);font-size:.84rem}
+.back{background:none;border:0;color:var(--muted);cursor:pointer;padding:6px 0;justify-self:start}
+.back:hover{color:var(--fg)}
+
+/* HUD */
+.hud{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;background:rgba(10,13,17,.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:10px 0 12px;display:grid;gap:8px}
+.hud-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.hud .live{font-size:.85rem}
+.clock{font-family:var(--f-mono);color:var(--muted);font-weight:400}
+.rc{color:var(--muted);font-size:.85rem}
+.count{font-family:var(--f-mono);font-weight:500;font-size:1.7rem;line-height:1;min-width:2.2ch;text-align:center;font-variant-numeric:tabular-nums}
+.hud.hot .count{color:var(--alarm);animation:blink .5s infinite alternate}
+.exit{background:none;border:1px solid var(--line);color:var(--muted);border-radius:4px;padding:2px 10px;font-size:.78rem;cursor:pointer}
+.exit:hover{color:var(--fg);border-color:var(--line2)}
+.hud .bar.off{opacity:.25}
+
+/* Stage */
+.stage{display:grid;gap:16px;padding-block:16px 48px}
+@media(min-width:860px){.stage{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
+.panel-label{font-size:.8rem;color:var(--muted);font-weight:600;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.feed{display:flex;flex-direction:column;gap:8px;max-height:min(40vh,340px);overflow-y:auto;overscroll-behavior:contain}
+@media(min-width:860px){.feed{max-height:64vh}}
+.tw{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:10px 12px;animation:slide .35s ease-out}
+.tw.bad{background:#17131a}
+.tw.good{background:#0f1a19}
+.av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:.9rem;background:var(--panel2);color:var(--fg)}
+.th{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.85rem}
+.th b{font-weight:600}
+.th .h{font-family:var(--f-mono);color:var(--muted);font-size:.74rem;direction:ltr;unicode-bidi:isolate}
+.th time{font-family:var(--f-mono);color:var(--muted);font-size:.74rem;margin-inline-start:auto}
+.tone{width:7px;height:7px;border-radius:50%;background:var(--line2);flex:none}
+.tw.bad .tone{background:var(--alarm)}
+.tw.good .tone{background:var(--ok)}
+.tw.hacker .tone{background:var(--amber)}
+.tag{font-size:.68rem;border:1px solid var(--info);color:var(--info);border-radius:3px;padding:0 6px}
+.tw p{font-size:.95rem;overflow-wrap:anywhere}
+.sys{font-family:var(--f-mono);font-size:.76rem;color:var(--amber);text-align:center;padding:6px 8px;border:1px dashed #4a3b14;border-radius:3px;animation:slide .35s ease-out}
+.sys.red{color:var(--alarm);border-color:#5a2420}
+
+.decision{padding:18px;display:grid;gap:14px;min-width:0}
+.decision h2{font-size:clamp(1.25rem,4.5vw,1.6rem);line-height:1.4}
+.opts{display:grid;gap:10px}
+.opt{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;text-align:start;width:100%;background:var(--panel2);border:1px solid var(--line);padding:13px 14px;border-radius:3px;cursor:pointer;transition:border-color .15s,background .15s,opacity .2s}
+.opt:hover:not(:disabled){border-color:var(--info);background:#1b2430}
+.opt .n{font-family:var(--f-mono);color:var(--muted);border:1px solid var(--line2);border-radius:50%;width:26px;height:26px;display:grid;place-items:center;font-size:.8rem}
+.opt strong{display:block;font-weight:600;line-height:1.45}
+.opt .d{display:block;color:var(--muted);font-size:.88rem;margin-top:2px}
+.opt:disabled{cursor:default}
+.opt.picked{border-color:var(--amber);background:#221b0c}
+.opt.dim{opacity:.4}
+.after{display:grid;gap:12px;border-top:1px solid var(--line);padding-top:14px}
+.after p{color:var(--muted);font-size:.92rem}
+
+/* End */
+.end{padding-block:24px 56px;display:grid;gap:28px}
+@media(min-width:940px){.end{grid-template-columns:minmax(0,460px) minmax(0,1fr);gap:40px;align-items:start}}
+.card{padding:24px;display:grid;gap:18px;min-width:0;background:linear-gradient(180deg,#141a22,#0f141a)}
+.card-top{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:.82rem;color:var(--muted);flex-wrap:wrap}
+.scorewrap{display:flex;align-items:center;gap:18px}
+.ring{position:relative;width:132px;height:132px;flex:none}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .num{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--f-display);font-weight:700;font-size:2.4rem;font-variant-numeric:tabular-nums;direction:ltr}
+.ring .num small{font-size:1rem;font-weight:500;color:var(--muted)}
+.rank{font-size:1.6rem;line-height:1.25;font-weight:700}
+.rsub{color:var(--muted);font-size:.92rem;margin-top:4px}
+.cm{display:grid;gap:10px}
+.cm li{display:grid;grid-template-columns:104px minmax(0,1fr) 34px;gap:10px;align-items:center;font-size:.85rem}
+.cm .mb{margin:0}
+.cm b{font-family:var(--f-mono);font-weight:500;text-align:end;font-variant-numeric:tabular-nums}
+.card-foot{border-top:1px solid var(--line);padding-top:12px;font-size:.85rem;color:var(--muted);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.card-foot b{color:var(--fg)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.review{display:grid;gap:14px;min-width:0;align-content:start}
+.review h2{font-size:1.4rem}
+.rv{background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:14px 16px;display:grid;gap:8px}
+.rv-head{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+.rv-head h3{font-size:1rem}
+.pill{font-size:.74rem;padding:0 10px;border-radius:999px;border:1px solid var(--line2);white-space:nowrap}
+.pill.m{color:var(--ok);border-color:#1d5a4a}
+.pill.x{color:var(--amber);border-color:#5a4513}
+.rv dl{margin:0;display:grid;gap:4px;font-size:.9rem}
+.rv dt{color:var(--muted);font-size:.78rem}
+.rv dd{margin:0}
+.why{font-size:.92rem;border-top:1px solid var(--line);padding-top:8px}
+.why b{color:var(--ok)}
+
+/* Social + owner */
+.nav-ic{display:inline-grid;place-items:center;width:36px;height:36px;color:var(--muted);border-radius:4px;border:1px solid transparent}
+.nav-ic:hover{color:var(--fg);border-color:var(--line2)}
+.nav-ic svg,.sbtn svg{width:18px;height:18px;fill:currentColor;flex:none}
+.navlinks{align-items:center}
+.social{display:flex;gap:10px;flex-wrap:wrap}
+.sbtn{display:inline-flex;align-items:center;gap:10px;padding:10px 18px;border:1px solid var(--line2);border-radius:4px;background:var(--panel2);color:var(--fg);text-decoration:none;font-weight:500;font-size:.95rem;transition:border-color .15s,transform .15s}
+.sbtn:hover{border-color:var(--info);transform:translateY(-1px)}
+.sbtn:focus-visible,.nav-ic:focus-visible{outline:2px solid var(--info);outline-offset:2px}
+.owner{display:grid;gap:12px;padding:20px;max-width:560px}
+.owner h3{font-size:1.15rem}
+.owner p{color:var(--muted);font-size:.92rem}
+.connect{display:grid;gap:10px;padding:16px 18px;margin-top:14px}
+.connect p{color:var(--muted);font-size:.9rem}
+
+/* Challenge + wall */
+.bench{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-bottom:36px}
+.tile{display:grid;gap:4px;padding:16px 18px;background:var(--panel);border:1px solid var(--line);border-radius:3px;min-width:0}
+.tile .tn{font-weight:600}
+.tile .ts{font-family:var(--f-display);font-size:2rem;line-height:1.2;font-weight:700;font-variant-numeric:tabular-nums;direction:ltr;text-align:start}
+.tile .tm{color:var(--muted);font-size:.82rem}
+.tile .tm b{color:var(--ok);font-weight:500}
+.wall-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.wall-head h3{font-size:1.25rem}
+.wall{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.sample{display:grid;gap:6px;align-content:start;padding:16px;background:linear-gradient(180deg,#141a22,#0f141a);border:1px solid var(--line);border-radius:3px;min-width:0}
+.sample .sc{font-family:var(--f-display);font-size:2.6rem;line-height:1.1;font-weight:700;direction:ltr;text-align:start;font-variant-numeric:tabular-nums}
+.sample .sr{font-weight:600}
+.sample .sm{color:var(--muted);font-size:.84rem}
+.sample .tagx{justify-self:start;font-size:.72rem;border:1px dashed var(--line2);color:var(--muted);padding:0 10px;border-radius:999px}
+.sample .who{font-size:.9rem;font-weight:600}
+.sample .note{font-size:.9rem;color:#c5cfda}
+.career{color:var(--muted);font-size:.9rem;margin-bottom:14px}
+.career b{color:var(--fg)}
+.soon::before,.soon::after{display:none}
+
+/* Alert overlay, sound, badges, hot vignette */
+.alert{position:fixed;inset:0;z-index:70;background:rgba(10,4,4,.95);display:grid;place-items:center;padding:24px;cursor:pointer;animation:alertin .25s ease-out}
+.alert-in{display:grid;gap:14px;justify-items:center;text-align:center;max-width:640px}
+.alert-in .stamp{font-size:1rem;padding:2px 22px;animation:blink .35s infinite alternate}
+.alert-in h2{font-size:clamp(2rem,8vw,3.4rem);line-height:1.2;font-weight:700}
+.alert-in p{color:var(--muted);font-size:1.05rem}
+.alert-in .go{font-family:var(--f-mono);color:var(--alarm);font-size:.85rem;direction:ltr}
+body.hotbg::after{content:"";position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 110px rgba(255,77,61,.3);animation:blink .5s infinite alternate;z-index:40}
+.shake{animation:shake .45s}
+.sndbtn{background:none;border:1px solid var(--line);color:var(--muted);border-radius:4px;padding:2px 10px;font-size:.78rem;cursor:pointer}
+.sndbtn.on{color:var(--fg);border-color:var(--line2)}
+.badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.badge{font-size:.82rem;border:1px solid #1d5a4a;color:var(--ok);padding:2px 12px;border-radius:999px}
+.nextcase{display:grid;gap:8px;padding:16px 18px;margin-top:14px}
+.nextcase h3{font-size:1.1rem}
+.nextcase p{color:var(--muted);font-size:.9rem}
+@keyframes alertin{from{opacity:0}to{opacity:1}}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+
+/* Share sheet + toast */
+.sheet{position:fixed;inset:0;z-index:80;background:rgba(5,7,10,.88);display:grid;place-items:center;padding:20px}
+.sheet-in{max-width:420px;width:100%;display:grid;gap:12px;justify-items:center;max-height:100%;overflow:auto}
+.sheet-in img{width:100%;height:auto;border:1px solid var(--line2);border-radius:3px}
+.sheet-in p{color:var(--muted);font-size:.9rem;text-align:center}
+.toast{position:fixed;inset-inline:0;bottom:calc(20px + env(safe-area-inset-bottom,0px));margin-inline:auto;width:max-content;max-width:calc(100% - 32px);background:var(--fg);color:#0a0d11;padding:10px 18px;border-radius:4px;font-weight:600;font-size:.9rem;z-index:90;opacity:0;transform:translateY(10px);transition:opacity .25s,transform .25s;pointer-events:none}
+.toast.show{opacity:1;transform:none}
+
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,77,61,.6)}70%{box-shadow:0 0 0 9px rgba(255,77,61,0)}100%{box-shadow:0 0 0 0 rgba(255,77,61,0)}}
+@keyframes blink{to{opacity:.55}}
+@keyframes slide{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+@keyframes rise{0%{opacity:0;transform:translateY(4px)}12%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+
+<div id="app" class="wrap" dir="rtl" lang="ar">
+
+  <nav class="nav" id="nav">
+    <button class="brand" id="brand" type="button" aria-label="الصفحة الرئيسية">
+      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="16" cy="16" r="12.5"/><circle cx="16" cy="16" r="6" stroke="#ff4d3d"/><circle cx="16" cy="16" r="1.6" fill="#ff4d3d" stroke="none"/></svg>
+      <span>غرفة الأزمات</span>
+    </button>
+    <div class="navlinks">
+      <button type="button" data-go="how">كيف تلعب</button>
+      <button type="button" data-go="wall">التحدّي</button>
+      <button type="button" data-go="cases">الحالات</button>
+      <a class="nav-ic" href="https://www.linkedin.com/in/haya-almuzan-04462433b" target="_blank" rel="noopener noreferrer" aria-label="لينكدان هيا"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9.75h4v11.5H3zM9.5 9.75h3.8v1.6h.06c.53-1 1.84-2.05 3.8-2.05 4.06 0 4.84 2.67 4.84 6.14v5.8h-4v-5.15c0-1.23-.02-2.8-1.7-2.8-1.7 0-1.96 1.33-1.96 2.7v5.25h-4z"/></svg></a>
+      <a class="nav-ic" href="https://x.com/thePrhaya" target="_blank" rel="noopener noreferrer" aria-label="حساب هيا في X"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.3L5.3 21H2.2l7.3-8.3L2 3h6.4l4.4 5.8zm-1.1 16.2h1.7L7.4 4.7H5.6z"/></svg></a>
+    </div>
+  </nav>
+
+  <header class="hud" id="hud" hidden>
+    <div class="hud-row">
+      <div class="live"><i class="dot"></i><span>مباشر</span><span class="clock" id="clock">07:42</span></div>
+      <div class="rc" id="rc">القرار 1 من 4</div>
+      <div class="count" id="count">45</div>
+      <button class="sndbtn" id="snd" type="button">الصوت</button>
+      <button class="exit" id="hud-exit" type="button">خروج</button>
+    </div>
+    <div class="bar" id="tbarwrap"><i id="tbar"></i></div>
+    <div class="meters">
+      <div class="meter"><div class="mt"><span class="lbl"><span id="l-trust">ثقة الجمهور</span><em class="delta" id="d-trust"></em></span><b id="v-trust">55</b></div><div class="mb"><i id="b-trust"></i></div></div>
+      <div class="meter"><div class="mt"><span class="lbl"><span id="l-press">ضغط الإعلام</span><em class="delta" id="d-press"></em></span><b id="v-press">30</b></div><div class="mb"><i id="b-press"></i></div></div>
+      <div class="meter"><div class="mt"><span class="lbl"><span id="l-reg">الجهات الرسمية</span><em class="delta" id="d-reg"></em></span><b id="v-reg">55</b></div><div class="mb"><i id="b-reg"></i></div></div>
+    </div>
+  </header>
+
+  <main>
+    <!-- الصفحة الرئيسية -->
+    <div id="home">
+      <section class="hero">
+        <div>
+          <p class="eyebrow mono" style="direction:ltr;text-align:start">CRISIS ROOM · PR SIMULATOR</p>
+          <h1 class="hero-title">الأزمة ما تنتظر.<br><em>وش بتسوي؟</em></h1>
+          <p class="lede">تخيّل إنك المسؤول عن علامة معروفة، وفجأة العالم كله يتكلم عنها. الناس غاضبة، والصحافة تنتظر، وعندك ثواني تقرر. كل قرار يغيّر مصير السمعة. لعبة سريعة ما تحتاج تكون من أهل العلاقات العامة عشان تحبها.</p>
+          <div class="hero-cta">
+            <button class="btn primary" id="hero-start" type="button">ابدأ بحالة عشوائية</button>
+            <button class="btn ghost" data-go="cases" type="button">اختر حالتك</button>
+          </div>
+          <ul class="proof">
+            <li><b>4</b><span>حالات جاهزة</span></li>
+            <li><b>4</b><span>قرارات في كل حالة</span></li>
+            <li><b>صورة</b><span>نتيجتك تشاركها</span></li>
+          </ul>
+        </div>
+
+        <div class="monitor frame" id="monitor" aria-hidden="true">
+          <div class="mon-head"><span class="live"><i class="dot"></i>مباشر</span><span class="mon-case">CASE 01 · DATA LEAK</span></div>
+          <div class="mon-timer"><div class="mon-count" id="m-count">40</div><div class="bar"><i id="m-bar"></i></div></div>
+          <ul class="mon-feed" id="m-feed"></ul>
+          <div class="meters">
+            <div class="meter"><div class="mt"><span class="lbl">ثقة الجمهور</span><b id="m-v0">55</b></div><div class="mb"><i id="m-b0"></i></div></div>
+            <div class="meter"><div class="mt"><span class="lbl">ضغط الإعلام</span><b id="m-v1">30</b></div><div class="mb"><i id="m-b1"></i></div></div>
+            <div class="meter"><div class="mt"><span class="lbl">الجهات الرسمية</span><b id="m-v2">55</b></div><div class="mb"><i id="m-b2"></i></div></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="wall">
+        <div class="sec-head">
+          <p class="eyebrow">التحدّي</p>
+          <h2>تقدر تتفوق على الخبير؟</h2>
+          <p>هذي أعلى نتيجة ممكنة في كل حالة لو اخترت القرار الأمثل في كل جولة. شوف كم توصل أنت.</p>
+        </div>
+        <div class="bench" id="bench"></div>
+        <div class="wall-head"><h3 id="wall-title"></h3><p class="small" id="wall-note"></p></div>
+        <div class="wall" id="wall-grid"></div>
+      </section>
+
+      <section class="section" id="how">
+        <div class="sec-head">
+          <p class="eyebrow">كيف تلعب</p>
+          <h2>ثلاث خطوات، وكل خطوة تحت ضغط</h2>
+        </div>
+        <ol class="steps">
+          <li class="step"><span class="n mono">01</span><h3>اقرأ البث</h3><p>تغريدات وأخبار وتعليقات تنزل لحظة بلحظة. فيها اللي يضغط عليك وفيها اللي يعطيك إشارة.</p></li>
+          <li class="step"><span class="n mono">02</span><h3>خذ قرارك</h3><p>أربعة قرارات متتالية: الرد الأول، القناة، النبرة، والخطوة التالية. تحرك المؤشرات الثلاثة مباشرة.</p></li>
+          <li class="step"><span class="n mono">03</span><h3>قارن بالخبير</h3><p>تطلع لك نتيجتك وبطاقة تشاركها، ومعها القرار الأمثل في كل جولة وليش.</p></li>
+        </ol>
+      </section>
+
+      <section class="section" id="cases">
+        <div class="sec-head">
+          <p class="eyebrow">ملفات الأزمات</p>
+          <h2>اختر حالتك</h2>
+          <p>كل حالة لها علامة وأزمة وقرارات مختلفة. العلامات والأحداث كلها وهمية للتدريب.</p>
+        </div>
+        <div class="setting"><span>وقت كل قرار</span><div class="segs" id="time-home" role="radiogroup" aria-label="وقت كل قرار"></div></div>
+        <p class="career" id="career" hidden></p>
+        <div class="grid" id="case-grid"></div>
+      </section>
+
+      <footer class="footer">
+        <div class="owner frame">
+          <h3 id="foot-owner">صُنع بواسطة هيا</h3>
+          <p>لو عجبتك اللعبة أو تبي نتكلم عن العلاقات العامة، تلقاني هنا.</p>
+          <div class="social" id="foot-social"></div>
+        </div>
+        <p>غرفة الأزمات محاكاة تدريبية. العلامات والأشخاص والأحداث في الحالات من خيال الصانع، وأي تشابه مع الواقع غير مقصود.</p>
+      </footer>
+    </div>
+
+    <!-- ملف الحالة -->
+    <section class="brief" id="brief" hidden>
+      <button class="back" id="b-back" type="button">← كل الحالات</button>
+      <div>
+        <p class="eyebrow mono" id="b-num" style="direction:ltr;text-align:start">CASE 01</p>
+        <h1 id="b-title"></h1>
+        <p class="small" id="b-sub" style="margin-top:6px"></p>
+      </div>
+      <div class="frame">
+        <div class="file-head"><span>ملف الأزمة</span><span class="stamp">عاجل</span></div>
+        <div class="file-body" id="b-body"></div>
+        <div class="facts" id="b-facts"></div>
+      </div>
+      <div class="setting" style="margin-bottom:0"><span>وقت كل قرار</span><div class="segs" id="time-brief" role="radiogroup" aria-label="وقت كل قرار"></div></div>
+      <div class="setting" style="margin-bottom:0"><span>المؤثرات الصوتية</span><div class="segs" id="snd-brief" role="radiogroup" aria-label="المؤثرات الصوتية"></div></div>
+      <button class="btn primary" id="b-start" type="button" style="justify-self:start">ادخل الغرفة</button>
+      <p class="small">تقدر تختار «بدون وقت» لو تبي تقرأ وتفكر براحتك. إذا انتهى الوقت بدون قرار، يُحسب صمتك قرار.</p>
+    </section>
+
+    <!-- اللعب -->
+    <section class="stage" id="play" hidden>
+      <div>
+        <div class="panel-label"><i class="dot"></i>البث المباشر</div>
+        <ol class="feed" id="feed" role="log" aria-label="البث المباشر لتغريدات الجمهور"></ol>
+      </div>
+      <div class="decision frame" id="decision">
+        <div>
+          <p class="eyebrow" id="dtitle"></p>
+          <h2 id="dq"></h2>
+        </div>
+        <div class="opts" id="opts"></div>
+        <div class="after" id="after" hidden>
+          <p id="afterText"></p>
+          <button class="btn primary" id="next" type="button" hidden style="justify-self:start">القرار التالي</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- النتيجة -->
+    <section class="end" id="end" hidden>
+      <div>
+        <article class="card frame" id="card">
+          <div class="card-top"><span class="stamp">غرفة الأزمات</span><span id="c-case"></span></div>
+          <div class="scorewrap">
+            <div class="ring">
+              <svg viewBox="0 0 120 120" aria-hidden="true">
+                <circle cx="60" cy="60" r="52" fill="none" stroke="#232c37" stroke-width="9"></circle>
+                <circle id="arc" cx="60" cy="60" r="52" fill="none" stroke="var(--ok)" stroke-width="9" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="326.7" style="transition:stroke-dashoffset 1.2s cubic-bezier(.2,.8,.2,1)"></circle>
+              </svg>
+              <div class="num"><span><span id="score">0</span><small>%</small></span></div>
+            </div>
+            <div>
+              <h2 class="rank" id="rank"></h2>
+              <p class="rsub" id="rsub"></p>
+            </div>
+          </div>
+          <ul class="cm" id="cm"></ul>
+          <div class="card-foot" id="foot"></div>
+        </article>
+        <div class="actions">
+          <button class="btn primary" id="share" type="button">شاركها</button>
+          <button class="btn" id="again" type="button">أعد الحالة</button>
+          <button class="btn ghost" id="other" type="button">حالة ثانية</button>
+        </div>
+        <p class="small" id="sharehint" style="margin-top:10px">يطلع لك البطاقة كصورة جاهزة تنشرها وين ما تبي.</p>
+        <div class="badges" id="badges" hidden></div>
+        <div class="nextcase frame" id="nextcase" hidden></div>
+        <div class="connect frame">
+          <p>عجبتك اللعبة؟ صانعتها هيا، وتلقاها هنا:</p>
+          <div class="social" id="connect"></div>
+        </div>
+      </div>
+      <div class="review">
+        <h2>قرارك مقابل القرار الأمثل</h2>
+        <div id="rv" style="display:grid;gap:12px"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-in">
+    <img id="sheet-img" alt="بطاقة نتيجتك في غرفة الأزمات">
+    <p>اضغط مطوّلاً على الصورة واختر حفظ أو مشاركة.</p>
+    <button class="btn" id="sheet-close" type="button">إغلاق</button>
+  </div>
+</div>
+<div class="alert" id="alert" hidden>
+  <div class="alert-in">
+    <span class="stamp">عاجل</span>
+    <h2 id="alert-t"></h2>
+    <p id="alert-s"></p>
+    <span class="go">LIVE · 3 · 2 · 1</span>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ===== بيانات الحالات (الجزء الأول) ===== */
+var ACCOUNTS = {
+  leak:  { n:"مجهول",           h:"@leak_dump_x", tag:"" },
+  abu:   { n:"أبو فهد",         h:"@abu_fahad88", tag:"" },
+  noura: { n:"نورة",            h:"@noura_k",     tag:"" },
+  news:  { n:"أخبار التقنية",   h:"@akhbar_tech", tag:"إعلام" },
+  sultan:{ n:"سلطان | مطوّر",   h:"@sultan_dev",  tag:"" },
+  reem:  { n:"ريم",             h:"@reem_m",      tag:"" },
+  hind:  { n:"المحامية هند",    h:"@lawyer_hind", tag:"" },
+  mona:  { n:"منى",             h:"@mona_alq",    tag:"" },
+  khaled:{ n:"خالد",            h:"@khaled_r",    tag:"" },
+  hana:  { n:"هنا",             h:"@hana_88",     tag:"" },
+  foodie:{ n:"ذواقة الرياض",    h:"@riyadh_eats", tag:"مدوّن" },
+  city:  { n:"أخبار المدينة",   h:"@city_news",   tag:"إعلام" },
+  faisal:{ n:"فيصل",            h:"@faisal_n",    tag:"" },
+  sara:  { n:"سارة",            h:"@sara_j",      tag:"" },
+  mag:   { n:"مجلة الجمال",     h:"@beauty_mag",  tag:"إعلام" },
+  lama:  { n:"لمى",             h:"@lama_official", tag:"السفيرة" },
+  omar:  { n:"عمر",             h:"@omar_t",      tag:"" },
+  tech:  { n:"تقنية اليوم",     h:"@tech_today",  tag:"إعلام" },
+  salem: { n:"سالم | مهندس",    h:"@salem_eng",   tag:"" }
+};
+
+var TIMEOUT = {
+  fx:{trust:-12,press:16,reg:-10},
+  reacts:[["city","انتهى الوقت وما صدر شي من الشركة. الصمت صار هو الرد","bad"],["abu","وين الرد؟","bad"]]
+};
+
+var RANKS = [
+  { min:85, t:"مدير أزمات محترف", s:"الأزمة انتهت وسمعة العلامة أقوى من قبل." },
+  { min:70, t:"يد أمينة",         s:"العلامة نجت بخسائر محدودة." },
+  { min:50, t:"تحت الضغط",        s:"نجوت، بس كان فيه قرارات تقدر تتحسن." },
+  { min:30, t:"أزمة فوق أزمة",    s:"الأزمة كبرت أكثر من حجمها الأصلي." },
+  { min:0,  t:"الأزمة أكلت العلامة", s:"تحتاج جولة ثانية بقرارات غير." }
+];
+
+var ICONS = {
+  lock:'<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 6 7v8c0 6.5 4.2 11.2 10 14 5.8-2.8 10-7.5 10-14V7z"/><circle cx="16" cy="14" r="2.5"/><path d="M16 16.5V21"/></svg>',
+  plate:'<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="17" r="10"/><circle cx="16" cy="17" r="5.5"/><path d="M5 4v7M3 4v4a2 2 0 0 0 4 0V4M27 4c-2 1-3 4-3 7h3z"/></svg>',
+  chat:'<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 6h24v16H15l-6 5v-5H4z"/><path d="M10 12h12M10 16h7"/></svg>',
+  battery:'<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="9" width="22" height="14" rx="2"/><path d="M28 13v6"/><path d="M15 11l-4 6h6l-4 6"/></svg>',
+  ad:'<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 12v8l16 5V7z"/><path d="M24 11c2 1.5 2 8.5 0 10"/><path d="M8 21l2 6h3l-1.5-5"/></svg>',
+  cam:'<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="8" width="18" height="16" rx="2"/><path d="M21 14l8-4v12l-8-4"/></svg>'
+};
+
+var TEASERS = [
+  { num:"CASE 05", icon:"ad",  name:"إعلان أثار الجدل",     sector:"حملة إعلانية", blurb:"إعلان جديد فهمه الناس غلط، والتعليقات تتصاعد." },
+  { num:"CASE 06", icon:"cam", name:"فيديو داخلي مسرّب",    sector:"شركة اتصالات", blurb:"موظف يتكلم عن العملاء بطريقة ما تليق، والفيديو وصل للصحافة." }
+];
+
+var CASES = [];
+
+/* ===================== الحالة 1: تسريب بيانات ===================== */
+CASES.push({
+  id:"leak", num:"CASE 01", icon:"lock", name:"تسريب بيانات", brand:"طلّة", sector:"تطبيق توصيل طلبات",
+  level:"متوسط", lvl:2, mins:"4 دقايق",
+  blurb:"حساب مجهول ينشر عيّنة من بيانات 120 ألف عميل، والخبر ينتشر بسرعة.",
+  brief:[
+    "أنت مدير العلاقات العامة في «طلّة»، تطبيق توصيل طلبات. الساعة 7:42 الصبح، وحساب مجهول نشر عيّنة من بيانات عملائكم: أسماء وأرقام جوالات وعناوين توصيل، وقال إن الباقي عنده.",
+    "الخبر بدأ ينتشر، والصحافة تنتظر ردكم. كل قرار تاخذه يحرك ثلاثة مؤشرات: ثقة الجمهور، ضغط الإعلام، ورضا الجهات الرسمية."
+  ],
+  facts:[["120 ألف","سجل عميل في العيّنة"],["4","قرارات متتالية"],["07:42","وقت أول تغريدة"],["0","تعليق رسمي حتى الآن"]],
+  start:{trust:55,press:30,reg:55},
+  meters:{trust:"ثقة الجمهور",press:"ضغط الإعلام",reg:"الجهات الرسمية"},
+  rounds:[
+    {
+      t0:462, title:"أول ردة فعل",
+      q:"الخبر انتشر وكل ثانية تفرق. وش أول شي تسويه؟",
+      sys:"الهاشتاق #طلّة_تسريب دخل الترند",
+      incoming:[
+        [0,"leak","عيّنة من قاعدة بيانات تطبيق #طلّة: 120 ألف عميل. أسماء وجوالات وعناوين البيوت. الباقي عندي.","hacker"],
+        [1,"abu","هذا رقمي وعنواني فعلاً!! وش هالمصيبة","bad"],
+        [2,"noura","كل طلباتي من هالتطبيق. يعني أي أحد يعرف وين بيتي؟","bad"],
+        [4,"news","عاجل: تسريب مزعوم لبيانات عملاء تطبيق توصيل. نطلب تعليق الشركة","neutral"]
+      ],
+      best:"admit",
+      why:"أول ساعات الأزمة هي اللي ترسم القصة. الاعتراف السريع يسحب الأرض من تحت أي تشكيك، وإبلاغ الجهات المختصة يحميك نظامياً ويثبت إنك ما تخفي شي.",
+      options:[
+        { k:"admit", t:"نعترف فوراً", d:"نأكد إن فيه اختراق، ونقول إننا بلّغنا الجهات المختصة",
+          fx:{trust:4,press:10,reg:18},
+          reacts:[["noura","على الأقل اعترفوا. بغيّر كلمة مروري الحين","good"],["news","طلّة تؤكد الاختراق وتقول إنها أبلغت الجهات المختصة","neutral"],["abu","ما توقعت يقولونها بهالسرعة. نشوف وش بعده","good"]] },
+        { k:"verify", t:"نتأكد أول، وبعدين نتكلم", d:"نعطي الفريق التقني ساعتين يتحققون من العيّنة قبل أي تصريح",
+          fx:{trust:-8,press:18,reg:-6},
+          reacts:[["abu","ساعتين وما فيه كلمة؟ أحذف التطبيق","bad"],["sultan","الصمت اعتراف يا طلّة","bad"],["news","طلّة لم ترد على استفساراتنا حتى الآن","bad"]] },
+        { k:"deny", t:"ننفي الخبر", d:"«أنظمتنا آمنة والتسريب مفبرك»", flag:"denied",
+          fx:{trust:-22,press:25,reg:-22},
+          reacts:[["sultan","تقولون ما فيه اختراق؟ هذي صور من القاعدة (مرفق)","bad"],["news","طلّة تنفي، ومصادرنا تؤكد صحة العيّنة","bad"],["abu","يكذبون علينا بوجوهنا","bad"]] },
+        { k:"support", t:"الدعم الفني يرد على كل واحد", d:"ما نصدر بيان، بس نرد على الشكاوى وحدة وحدة",
+          fx:{trust:-4,press:14,reg:-10},
+          reacts:[["reem","ردّ عليّ الدعم برسالة جاهزة ما فهمت منها شي","bad"],["noura","الدعم يقول «ما عندي معلومات». يعني فيه شي","bad"],["news","متضررون يشتكون من ردود الدعم المتضاربة","bad"]] }
+      ]
+    },
+    {
+      t0:490, title:"قناة الإعلان",
+      q:"تبي تعلن للناس. من وين تبدأ؟",
+      sys:"مرّت 28 دقيقة · الهاشتاق في المركز الثالث بالترند",
+      incoming:[
+        [0,"sultan","للي يشكك: البيانات حقيقية ومرتبة. جربوا تدورون على أرقامكم.","bad"],
+        [2,"reem","اتصل بي رقم مجهول ويعرف اسمي وعنواني كامل","bad"],
+        [4,"news","مصادر: العيّنة تتضمن عناوين التوصيل وتواريخ الطلبات","neutral"]
+      ],
+      best:"direct",
+      why:"المتأثر لازم يسمع منك قبل ما يسمع من الإعلام أو من المسرّب. الإشعار المباشر يعطيه شعور إنك تحترمه، وبعدها يجي البيان العام.",
+      options:[
+        { k:"direct", t:"نبلّغ المتأثرين مباشرة", d:"إشعار داخل التطبيق ورسالة جوال لكل عميل ضمن العيّنة",
+          fx:{trust:14,press:-4,reg:8},
+          reacts:[["reem","وصلني إشعار من التطبيق نفسه يقول وش البيانات اللي تسربت. هذا اللي كان لازم","good"],["noura","عرفت من التطبيق قبل ما أعرف من تويتر. احترام","good"],["news","طلّة تبلّغ المتأثرين مباشرة وتنشر بيان تفصيلي لاحقاً","neutral"]] },
+        { k:"xpost", t:"بيان مكتوب على منصة X", d:"ننشر بيان رسمي ونثبته في حساب الشركة",
+          fx:{trust:6,press:-8,reg:2},
+          reacts:[["news","طلّة تنشر بيان على منصة X حول الحادثة","neutral"],["abu","البيان زين، بس كيف أعرف إذا بياناتي منها؟","neutral"],["noura","بيان واضح ومرتب","good"]] },
+        { k:"video", t:"فيديو من المدير التنفيذي", d:"المدير يظهر ويتكلم للناس بنفسه",
+          fx:{trust:8,press:4,reg:0},
+          reacts:[["sultan","المدير ظهر بفيديو يتكلم. ننتظر نشوف وش يقول","neutral"],["reem","الفيديو انتشر أسرع من البيان، بس ما قال لنا كيف نعرف إذا تأثرنا","neutral"],["news","ظهور الرئيس التنفيذي يخفف الضغط مؤقتاً","good"]] },
+        { k:"press", t:"بيان لوسائل الإعلام", d:"نرسل البيان للصحف والمواقع الإخبارية قبل غيرهم",
+          fx:{trust:-6,press:-10,reg:4},
+          reacts:[["news","طلّة ترسل بيان للإعلام، والمتأثرون ما وصلهم شي","bad"],["abu","أعرف عن مشكلة بياناتي من الجرايد؟ جد؟","bad"],["noura","يعني الإعلام أهم من العميل؟","bad"]] }
+      ],
+      onStart:function(S){
+        if(S.flags.denied){
+          return {
+            fx:{trust:-6,press:10,reg:0},
+            sys:"نفيك الأول ارتد عليك",
+            extra:[[1,"sultan","«أنظمتنا آمنة»؟ هذي صور من قاعدة بياناتكم يا طلّة (مرفق)","bad"]]
+          };
+        }
+      }
+    },
+    {
+      t0:520, title:"نبرة الرسالة",
+      q:"الصياغة تحدد كل شي. وش نبرة الرسالة؟",
+      sys:"الساعة 8:40 · الهاشتاق في المركز الأول",
+      incoming:[
+        [0,"abu","نبي نعرف وش صار بالضبط، ومتى، وش نسوي؟","bad"],
+        [2,"hind","من حقك كعميل تعرف وش صار ببياناتك وكيف تحمي نفسك","neutral"],
+        [3,"noura","وين صوت طلّة؟ ننتظر كلمة","bad"]
+      ],
+      best:"human",
+      why:"الناس تغفر الخطأ وما تغفر البرود. الاعتذار الصريح مع خطوات واضحة يحوّل الغضب إلى ترقّب، ويعطي العميل شي يسويه بدل ما يبقى خايف.",
+      options:[
+        { k:"human", t:"إنسانية وصريحة", d:"نعتذر بوضوح، نقول وش صار، ونعطيهم خطوات يحمون فيها حساباتهم",
+          fx:{trust:14,press:-8,reg:4},
+          reacts:[["noura","«نعتذر منكم» مكتوبة بدون لف ودوران. هذا اللي نبيه","good"],["abu","عطونا خطوات واضحة وش نسوي. شكراً على الصراحة","good"],["news","نبرة طلّة تختلف عن حالات مشابهة: اعتذار مباشر","good"]] },
+        { k:"formal", t:"رسمية قانونية", d:"بيان جاف من الإدارة القانونية بدون أي تعبير شخصي",
+          fx:{trust:-2,press:2,reg:6},
+          reacts:[["hind","بيان قانوني بحت، ما فيه إحساس إن العميل فارق","neutral"],["reem","قرأته ثلاث مرات وما فهمت وش المطلوب مني","bad"],["news","بيان طلّة جاء مقتضباً ويخلو من اعتذار","neutral"]] },
+        { k:"defensive", t:"دفاعية", d:"نقول إننا ضحية هجوم إلكتروني منظّم",
+          fx:{trust:-14,press:10,reg:-4},
+          reacts:[["sultan","إحنا ضحية؟ والعملاء اللي تسربت بياناتهم وش هم؟","bad"],["noura","بدل ما يعتذرون صاروا يتباكون","bad"],["news","بيان طلّة يحمّل المهاجمين المسؤولية ويتجنب الاعتذار","bad"]] },
+        { k:"funny", t:"خفيفة ومرحة", d:"ميم يخفف التوتر وبرسالة «لا تشيلون هم»",
+          fx:{trust:-24,press:22,reg:-8},
+          reacts:[["abu","ميم؟؟ وبياناتي ببلاش عند الهكرز؟","bad"],["noura","انحذف المنشور بعد 3 دقايق، بس الصورة انتشرت","bad"],["news","منشور ساخر من طلّة يشعل غضب المتضررين","bad"]] }
+      ]
+    },
+    {
+      t0:690, title:"الخطوة التالية",
+      q:"الوضع بدأ يهدأ. وش تسوي عشان ما ترجع الأزمة؟",
+      sys:"الساعة 11:30 · الترند بدأ ينزل",
+      incoming:[
+        [0,"news","طلّة تتحرك، والسؤال: وش الإجراءات اللي بعد البيان؟","neutral"],
+        [2,"reem","أبي أحس إن بياناتي صارت بأمان بس","neutral"],
+        [4,"sultan","هل فيه تحديث أمني ولا بس كلام؟","bad"]
+      ],
+      best:"fix",
+      why:"التعويض والإعلان يداوون الشعور، لكن الإجراءات الفعلية تداوي السبب. المراجعة المستقلة ومسؤول حماية البيانات يثبتون إن اللي صار ما يتكرر.",
+      options:[
+        { k:"fix", t:"إجراءات حماية حقيقية", d:"تغيير كلمات المرور، مراجعة أمنية مستقلة، وتعيين مسؤول حماية بيانات",
+          fx:{trust:12,press:-10,reg:16},
+          reacts:[["sultan","مراجعة مستقلة وتغيير الكلمات؟ أخيراً أحد يفكر صح","good"],["noura","رجعت أستخدم التطبيق، بحذر بس رجعت","good"],["news","طلّة تعيّن مسؤول حماية بيانات وتعلن مراجعة أمنية مستقلة","good"]] },
+        { k:"comp", t:"تعويض العملاء", d:"رصيد مجاني لكل عميل تأثر",
+          fx:{trust:6,press:0,reg:-4},
+          reacts:[["reem","رصيد مجاني حلو، بس بياناتي وين راحت؟","neutral"],["sultan","تشترون سكوتنا بكوبون؟","bad"],["abu","أخذت الرصيد. بس ما غيّرت كلمة مروري ثقة","neutral"]] },
+        { k:"campaign", t:"حملة «طلّة أمان»", d:"حملة إعلانية تعيد بناء الصورة",
+          fx:{trust:-10,press:8,reg:-6},
+          reacts:[["noura","حملة «طلّة أمان» وسط الأزمة؟ توقيت سيئ","bad"],["sultan","تدفعون على إعلانات وما تدفعون على الحماية","bad"],["news","حملة إعلانية لطلّة تثير سخرية","bad"]] },
+        { k:"wait", t:"ننتظر الأزمة تهدأ", d:"ما نسوي شي ظاهر، والناس تنسى",
+          fx:{trust:-12,press:6,reg:-10},
+          reacts:[["abu","نسوا الموضوع؟ وأنا لسا أستقبل اتصالات غريبة","bad"],["sultan","عيّنة ثانية نزلت اليوم. الأزمة ما خلصت","bad"],["news","الصمت المطوّل يفتح باب لتسريبات إضافية","bad"]] }
+      ]
+    }
+  ]
+});
+
+/* ===================== الحالة 2: حشرة في وجبة ===================== */
+CASES.push({
+  id:"food", num:"CASE 02", icon:"plate", name:"حشرة في الوجبة", brand:"رحاب", sector:"سلسلة مطاعم",
+  level:"سهل", lvl:1, mins:"4 دقايق",
+  blurb:"فيديو لزبونة تصوّر حشرة في طبق مندي ينتشر بسرعة، والجهات الرقابية تسأل.",
+  brief:[
+    "أنت مسؤول العلاقات العامة في «رحاب»، سلسلة مطاعم من 14 فرع. الساعة 1:15 الظهر، وزبونة نشرت فيديو لحشرة في طبق مندي من فرع الملقا. الفيديو وصل 300 ألف مشاهدة في أول ساعة.",
+    "الفرع كان مزدحم، والإدارة لسا ما تعرف إذا كان فيه تقصير فعلاً. الناس تنتظر رد المطعم، والجهات الرقابية بدأت تسأل."
+  ],
+  facts:[["300 ألف","مشاهدة في أول ساعة"],["14","فرع في المملكة"],["13:15","وقت نشر الفيديو"],["0","تعليق رسمي حتى الآن"]],
+  start:{trust:60,press:35,reg:60},
+  meters:{trust:"ثقة الزبائن",press:"ضغط الإعلام",reg:"الجهات الرقابية"},
+  rounds:[
+    {
+      t0:795, title:"أول ساعة",
+      q:"الفيديو ينتشر وأسماء الفرع صارت في الترند. وش أول تحرك منك؟",
+      sys:"#رحاب_الملقا يتصدر الترند في الرياض",
+      incoming:[
+        [0,"mona","وجبتي من #رحاب_الملقا فيها حشرة!! صورت كل شي (فيديو)","bad"],
+        [1,"khaled","أكلت عندهم الأسبوع الماضي. الحين خايف","bad"],
+        [3,"foodie","إذا الفيديو صحيح فهذي كارثة لسمعة سلسلة كاملة","neutral"],
+        [5,"city","فيديو لحشرة في وجبة بأحد مطاعم الرياض يتجاوز 300 ألف مشاهدة","neutral"]
+      ],
+      best:"act",
+      why:"في أزمات الأكل الناس تحكم على سرعة الاحترام قبل التفاصيل. الاعتذار للزبونة وإيقاف الفرع للفحص يقولون إن سلامة الزبائن أهم من سمعة المطعم، وهذا اللي يكسب.",
+      options:[
+        { k:"act", t:"نعتذر ونتحرك", d:"نعتذر علناً، نتواصل مع الزبونة، ونوقف الفرع للفحص",
+          fx:{trust:10,press:-2,reg:16},
+          reacts:[["mona","اتصلوا فيني واعتذروا بشكل محترم. والفرع انقفل للفحص","good"],["city","رحاب تغلق فرع الملقا مؤقتاً وتعتذر للزبونة","good"],["foodie","ردة فعل سريعة ومسؤولة. نشوف نتيجة الفحص","good"]] },
+        { k:"question", t:"نشكك بالفيديو", d:"نطلب دليل ونقول إن المقطع ممكن يكون مفبرك", flag:"bad1",
+          fx:{trust:-22,press:22,reg:-14},
+          reacts:[["mona","يقولون فيديو مفبرك؟ عندي الإيصال والطبق للحين","bad"],["khaled","بدل ما يعتذرون يتهمون الزبونة","bad"],["city","رحاب تشكك في فيديو متداول والزبونة ترد بإيصال الطلب","bad"]] },
+        { k:"silent", t:"ننتظر نتيجة تحقيق الفرع", d:"ما نعلق قبل ما نعرف الحقيقة كاملة",
+          fx:{trust:-10,press:16,reg:-8},
+          reacts:[["hana","أربع ساعات والمطعم ساكت. الصمت يعني كل شي","bad"],["foodie","الناس تبي كلمة، مو تحقيق داخلي","bad"],["city","رحاب لم تعلق حتى الآن على الفيديو المنتشر","neutral"]] },
+        { k:"buyout", t:"نعرض عليها تعويض خاص", d:"نتواصل معها ونطلب تحذف الفيديو مقابل تعويض", flag:"bad1",
+          fx:{trust:-26,press:28,reg:-12},
+          reacts:[["mona","عرضوا علي مبلغ مقابل حذف الفيديو! مرفق الرسائل","bad"],["khaled","يشترون السكوت، مو يصلحون المشكلة","bad"],["city","اتهامات لرحاب بمحاولة شراء صمت زبونة","bad"]] }
+      ]
+    },
+    {
+      t0:845, title:"الجهات الرقابية",
+      q:"الجهة الرقابية طلبت تفتش الفرع. كيف تتعامل معها؟",
+      sys:"مرّت ساعة · الفيديو تجاوز 900 ألف مشاهدة",
+      incoming:[
+        [0,"city","مصدر: جهة رقابية تبدأ التواصل مع الشركة بخصوص الفرع","neutral"],
+        [2,"hana","يا ليت أحد يطمنا إذا فتشوا المطبخ فعلاً","bad"],
+        [3,"foodie","أي مطعم يحترم نفسه يفتح مطبخه للتفتيش. نشوف","neutral"]
+      ],
+      best:"open",
+      why:"المطبخ هو الدليل، وإخفاؤه أو تجميله يخسرك. فتح المطبخ للتفتيش وإعلان نتيجته يحوّل الشك إلى يقين، حتى لو كانت النتيجة فيها ملاحظات.",
+      options:[
+        { k:"open", t:"نفتح المطبخ ونتعاون بشفافية", d:"نرحب بالتفتيش ونعلن إننا ننشر نتيجته للناس",
+          fx:{trust:10,press:-6,reg:16},
+          reacts:[["foodie","نشروا نتيجة التفتيش كاملة. هذي شفافية فعلاً","good"],["city","رحاب تعلن تعاونها الكامل مع الجهات الرقابية","good"],["hana","أحس إنهم جادين مو يدافعون عن نفسهم","good"]] },
+        { k:"quiet", t:"نتعاون بصمت", d:"نمشي مع الجهات ونتجنب أي تصريح لين تنتهي الإجراءات",
+          fx:{trust:-4,press:6,reg:10},
+          reacts:[["city","رحاب تتعاون مع الجهات، ولا تصريحات إضافية","neutral"],["hana","ليش ما يقولون لنا وش لقوا؟","bad"],["khaled","التعاون الصامت يمشي، بس ما يبني ثقة","neutral"]] },
+        { k:"lawyer", t:"نصعّد قانونياً ضد الزبونة", d:"إنذار بحجة الإضرار بسمعة الشركة",
+          fx:{trust:-24,press:24,reg:-6},
+          reacts:[["mona","أرسلوا لي إنذار قانوني لأني صورت وجبتي؟!","bad"],["foodie","تهديد زبونة قانونياً يخرب كل شي","bad"],["city","رحاب تهدد زبونة بإجراء قانوني وردود فعل غاضبة","bad"]] },
+        { k:"tour", t:"نستضيف مدونين بجولة في المطبخ", d:"ندعو مؤثرين يشوفون النظافة بأنفسهم",
+          fx:{trust:2,press:6,reg:-4},
+          reacts:[["khaled","جولة مدونين قبل ما تنتهي الجهات؟ شكلها تمثيل","bad"],["foodie","ما أقبل أنزل ضيافة وسط أزمة. ما أبي أكون جزء من تلميع","bad"],["city","رحاب تدعو مدونين لجولة في مطبخها وسط جدل","neutral"]] }
+      ],
+      onStart:function(S){
+        if(S.flags.bad1){
+          return {
+            fx:{trust:-5,press:8,reg:0},
+            sys:"ردة فعل قرارك الأول لسا مستمرة",
+            extra:[[1,"mona","للي نسوا: هذي رسائل رحاب لي (مرفق)","bad"]]
+          };
+        }
+      }
+    },
+    {
+      t0:990, title:"المتحدّث",
+      q:"الناس تبي وجه للأزمة. من يتكلم؟",
+      sys:"الساعة 4:30 العصر · نتيجة الفحص الأولية طلعت",
+      incoming:[
+        [0,"khaled","أبي أسمع من صاحب المطعم نفسه مو من حساب الشركة","bad"],
+        [2,"city","نتيجة الفحص الأولية: ملاحظات على مكافحة الحشرات في الفرع","neutral"],
+        [3,"mona","لسا أنتظر اتصال أحد يسألني عن حالتي","bad"]
+      ],
+      best:"owner",
+      why:"الناس ما تبي شركة تعتذر، تبي إنسان يتحمل. ظهور صاحب القرار يعطي الاعتذار وزن، والتهرب أو تحميل غيرك يضاعف الغضب.",
+      options:[
+        { k:"owner", t:"صاحب المطعم يظهر ويتحمل المسؤولية", d:"فيديو قصير يعترف بالتقصير ويعلن خطة التصحيح",
+          fx:{trust:14,press:-8,reg:6},
+          reacts:[["khaled","صاحب المطعم طلع بنفسه وقال «غلطتنا». هذا اللي نحترمه","good"],["mona","اتصل فيني شخصياً. ما كنت أتوقع","good"],["city","مؤسس رحاب يتحمل المسؤولية ويعلن خطوات علاج","good"]] },
+        { k:"pr", t:"متحدث رسمي بصياغة مدروسة", d:"بيان مكتوب باسم الإدارة",
+          fx:{trust:2,press:0,reg:4},
+          reacts:[["hana","بيان محترف بس بارد","neutral"],["khaled","نبي وجه مو بيان","bad"],["city","رحاب تصدر بيان رسمي بعد نتيجة الفحص","neutral"]] },
+        { k:"blame", t:"نحمّل شركة المكافحة", d:"نقول إن المقاول المتعاقد هو المقصّر",
+          fx:{trust:-12,press:10,reg:-2},
+          reacts:[["foodie","تحمّلون المقاول؟ أنتم اللي اخترتوه","bad"],["mona","المسؤولية على المطعم لأنه هو اللي يقدم الأكل","bad"],["city","رحاب تحمّل شركة مكافحة مسؤولية الحادثة والانتقادات تتصاعد","bad"]] },
+        { k:"hide", t:"نسكّر التعليقات ونختفي", d:"نخفي المنشورات ونقفل التعليقات لين تهدأ",
+          fx:{trust:-18,press:16,reg:-4},
+          reacts:[["hana","سكّروا التعليقات؟ يعني عندهم شي يخبونه","bad"],["khaled","اللقطات انحفظت وانتشرت","bad"],["city","رحاب تغلق تعليقاتها وسط الأزمة","bad"]] }
+      ]
+    },
+    {
+      t0:1200, title:"بعد الأزمة",
+      q:"الغبار هدأ. وش تسوي عشان تسترجع الزبائن؟",
+      sys:"الساعة 8:00 مساءً · الترند نزل",
+      incoming:[
+        [0,"foodie","نشوف هل غيّروا شي فعلاً أو بس كلام","neutral"],
+        [2,"hana","أحب مطعمهم، بس أبي أطمن","neutral"],
+        [4,"city","الترند ينزل بعد ساعات من بدايته","neutral"]
+      ],
+      best:"audit",
+      why:"الخصومات والإعلانات تجيب زبائن، لكن الإجراءات هي اللي ترجع الثقة. فحص مستقل لكل الفروع ونتائج معلنة يقول للناس إن الحادثة ما تتكرر في أي فرع.",
+      options:[
+        { k:"audit", t:"نغيّر النظام ونفتح الفروع للتدقيق", d:"فحص مستقل لكل الفروع ونعلن نتائجه دورياً",
+          fx:{trust:12,press:-10,reg:14},
+          reacts:[["foodie","فحص مستقل لكل الفروع؟ هذا شغل ناس جادين","good"],["hana","رجعت أطلب منهم. وبثقة هالمرة","good"],["city","رحاب تعلن برنامج تدقيق دوري لجميع فروعها","good"]] },
+        { k:"disc", t:"خصم كبير لاسترجاع الزبائن", d:"عروض 50% على الوجبات الأسبوع الجاي",
+          fx:{trust:-6,press:6,reg:-2},
+          reacts:[["khaled","خصم 50% بعد الحشرة؟ يبون يشترون نسياننا","bad"],["hana","العرض حلو بس الخوف باقي","neutral"],["city","رحاب تطلق خصومات بعد الأزمة وانتقادات للتوقيت","neutral"]] },
+        { k:"ad", t:"حملة «رحاب نظيف»", d:"إعلانات تؤكد النظافة وجودة الطبخ",
+          fx:{trust:-12,press:8,reg:-4},
+          reacts:[["foodie","حملة نظافة بعد حادثة؟ إعلان ما يغسل شي","bad"],["khaled","الإعلان ما يغيّر اللي شفناه","bad"],["city","حملة رحاب الجديدة تقابل بسخرية","bad"]] },
+        { k:"quiet2", t:"نرجع كأن شي ما صار", d:"نفتح الفرع ونكمل شغلنا",
+          fx:{trust:-8,press:4,reg:-6},
+          reacts:[["hana","فتحوا الفرع وما قالوا شي. غريبة","bad"],["foodie","الناس تنسى، بس تتذكر لو انكررت","neutral"],["city","فرع الملقا يعيد الافتتاح بدون إعلان","neutral"]] }
+      ]
+    }
+  ]
+});
+/* ===================== الحالة 3: تغريدات قديمة ===================== */
+CASES.push({
+  id:"ambassador", num:"CASE 03", icon:"chat", name:"تغريدات قديمة", brand:"نوّار", sector:"مستحضرات تجميل",
+  level:"متوسط", lvl:2, mins:"4 دقايق",
+  blurb:"تغريدات عمرها 10 سنين تظهر من جديد، وصاحبتها سفيرة حملتكم الجديدة.",
+  brief:[
+    "أنت مديرة العلاقات العامة في «نوّار»، علامة مستحضرات تجميل سعودية. حملتكم الجديدة تنطلق بعد أسبوع بوجه المؤثرة «لمى»، وعندها 2.1 مليون متابع.",
+    "الساعة 10:00 الصبح، ظهرت تغريدات قديمة للمى من 2014 فيها سخرية من أهالي منطقة معينة بسبب لهجتهم. الناس تسأل: وش موقف نوّار؟"
+  ],
+  facts:[["2.1 مليون","متابع للسفيرة"],["7 أيام","على انطلاق الحملة"],["2014","تاريخ التغريدات"],["10:00","وقت ظهورها"]],
+  start:{trust:55,press:30,reg:60},
+  meters:{trust:"ثقة الجمهور",press:"ضغط الإعلام",reg:"ثقة الشركاء"},
+  rounds:[
+    {
+      t0:600, title:"أول موقف",
+      q:"الناس تسأل عن موقف نوّار. وش تقول؟",
+      sys:"#نوّار_ولمى يدخل الترند",
+      incoming:[
+        [0,"faisal","طلعت تغريدات قديمة للمؤثرة لمى تسخر فيها من لهجة منطقة كاملة. وهي سفيرة #نوّار","bad"],
+        [1,"hana","هذي منطقتي اللي تسخر منها. وأنا أشتري من نوّار من سنين","bad"],
+        [3,"sara","كانت صغيرة وقتها. لا تحاكمونها على تغريدة 2014","neutral"],
+        [4,"mag","هل تعيد نوّار النظر في اختيارها سفيرة لحملتها؟","neutral"]
+      ],
+      best:"stand",
+      why:"الناس تبي تعرف قيمك قبل قراراتك. رفض المحتوى بوضوح مع تعليق الحملة يقول إنك جاد، وإبقاء الباب مفتوح للمراجعة يحميك من قرار متسرع تندم عليه.",
+      options:[
+        { k:"stand", t:"نرفض المحتوى ونعلّق الحملة للمراجعة", d:"بيان قصير: ما نقبل هالكلام، والحملة موقوفة لين نراجع مع لمى",
+          fx:{trust:12,press:-2,reg:6},
+          reacts:[["hana","على الأقل وقفوا الحملة. موقف محترم","good"],["mag","نوّار ترفض المحتوى وتعلّق حملتها لحين المراجعة","neutral"]] },
+        { k:"defend", t:"ندافع عنها", d:"«كلام قديم وكانت صغيرة، ولمى تغيّرت»",
+          fx:{trust:-16,press:14,reg:-6},
+          reacts:[["faisal","يدافعون عن السخرية من منطقتي؟","bad"],["mag","دفاع نوّار عن سفيرتها يثير غضباً أوسع","bad"]] },
+        { k:"cut", t:"ننهي التعاقد فوراً", d:"نعلن إيقاف العلاقة مع لمى خلال دقايق",
+          fx:{trust:4,press:6,reg:-16}, flag:"hasty",
+          reacts:[["sara","فصلوها بدقايق بدون ما يسمعون منها؟ هذا ظلم","bad"],["mag","نوّار تنهي عقد سفيرتها فوراً وتتكبد خسائر الحملة","neutral"]] },
+        { k:"silent", t:"نترك لمى ترد أول", d:"ما نعلق، والموضوع يخصها",
+          fx:{trust:-10,press:14,reg:-4},
+          reacts:[["faisal","وين موقف نوّار؟ ساكتين وهي سفيرتهم","bad"],["mag","نوّار لم تصدر أي تعليق حتى الآن","neutral"]] }
+      ]
+    },
+    {
+      t0:690, title:"السفيرة",
+      q:"لمى طلبت تتواصل معكم. كيف تتعاملين معها؟",
+      sys:"مرّت ساعة ونصف · المؤثرة لم تعلّق بعد",
+      incoming:[
+        [0,"faisal","وين لمى؟ ساكتة وتصوّر ستوريات عادية","bad"],
+        [2,"mag","مصادر: نوّار عقدت اجتماعاً طارئاً مع فريق لمى","neutral"],
+        [3,"sara","أتمنى ما يجبرونها على اعتذار مزيّف","neutral"]
+      ],
+      best:"together",
+      why:"الاعتذار الجاهز يبان من أول سطر. اعتذار بصوت لمى نفسها، بعد ما تفهم وش جرح الناس، هو اللي يصدّق. دورك تساعدينها تقوله، مو تكتبينه عنها.",
+      options:[
+        { k:"together", t:"نعدّ معها اعتذاراً حقيقياً", d:"نجلس معها، ونطلب منها اعتذار بصوتها تتحمل فيه المسؤولية",
+          fx:{trust:12,press:-8,reg:8},
+          reacts:[["sara","لمى تتكلم من قلبها. ما حسيته مكتوب لها","good"],["mag","سفيرة نوّار تعتذر باسمها وتتحمل المسؤولية","good"]] },
+        { k:"script", t:"نكتب لها اعتذار جاهز", d:"نص من فريقنا تنشره بحسابها",
+          fx:{trust:-8,press:6,reg:4},
+          reacts:[["faisal","الاعتذار كله لغة علاقات عامة. وين لمى؟","bad"],["hana","حسيته نص مكتوب. ما صدقت منه شي","bad"]] },
+        { k:"delete", t:"نطلب منها تحذف التغريدات القديمة", d:"نخفي الدليل ونكمل", flag:"deleted",
+          fx:{trust:-18,press:16,reg:-4},
+          reacts:[["faisal","حذفوا التغريدات؟ عندي لقطات الشاشة كلها","bad"],["mag","حذف تغريدات لمى القديمة يُعتبر محاولة تستر","bad"]] },
+        { k:"wait", t:"نمهلها أسبوع تفكر", d:"نعطيها وقت وما نستعجل",
+          fx:{trust:-6,press:10,reg:2},
+          reacts:[["hana","أسبوع؟ والناس تنتظر الحين","bad"],["mag","نوّار تمهل سفيرتها لحين التفكير وسط ضغط متصاعد","neutral"]] }
+      ],
+      onStart:function(S){
+        if(S.flags.deleted){
+          return {
+            fx:{trust:-6,press:10,reg:0},
+            sys:"لقطات الشاشة انتشرت، وحذف التغريدات اعتُبر تستر",
+            extra:[[1,"faisal","اللقطات اللي حفظتها (مرفق). الحذف ما يمسح شي","bad"]]
+          };
+        }
+      }
+    },
+    {
+      t0:960, title:"القرار النهائي",
+      q:"لمى نشرت اعتذارها. وش تقرر نوّار بخصوص التعاقد؟",
+      sys:"الساعة 4:00 العصر · اعتذار السفيرة يتصدّر",
+      incoming:[
+        [0,"lama","أنا آسفة لأهل المنطقة. كلامي القديم كان جارح وما يمثلني اليوم.","neutral"],
+        [2,"hana","اعتذار حلو. بس أبي أشوف تصرف مو بس كلام","neutral"],
+        [3,"mag","الأنظار على نوّار: هل تكمل مع لمى أو تنهي التعاقد؟","neutral"]
+      ],
+      best:"keep_cond",
+      why:"الاستمرار بدون شروط يقول إن الموضوع ما فارق، والإنهاء يقول إن الخطأ ما ينغفر. الخيار الأذكى: استمرار بشروط ومسار تصحيحي معلن، يثبت إن التغيير فعلي.",
+      options:[
+        { k:"keep_cond", t:"نستمر بشروط ومسار تصحيحي", d:"تبقى سفيرة مع التزام بمبادرة مجتمعية ومراجعة بعد 6 أشهر",
+          fx:{trust:10,press:-8,reg:12},
+          reacts:[["hana","شروط ومراجعة؟ هذا اللي يقنعني","good"],["mag","نوّار تبقي على لمى بشروط ومبادرة مجتمعية معلنة","good"]] },
+        { k:"keep_full", t:"نستمر كأن شي ما صار", d:"الحملة تنطلق في موعدها",
+          fx:{trust:-12,press:10,reg:6},
+          reacts:[["faisal","اعتذرت وخلاص؟ والحملة ماشية؟","bad"],["mag","نوّار تطلق حملتها في موعدها وتجاهل للجدل","bad"]] },
+        { k:"end", t:"ننهي التعاقد", d:"نعلن إنهاء العلاقة بعد الاعتذار",
+          fx:{trust:2,press:-6,reg:-10},
+          reacts:[["sara","فصلوها حتى بعد ما اعتذرت؟ هذا قاسي","bad"],["mag","نوّار تنهي التعاقد مع لمى وتخسر حملتها","neutral"]] },
+        { k:"repl", t:"نبدّل الوجه بدون إعلان", d:"نغيّر السفيرة بهدوء ونكمل الحملة",
+          fx:{trust:-10,press:10,reg:-6},
+          reacts:[["faisal","بدّلوها بدون ما يقولون؟ ما فيه شفافية","bad"],["mag","نوّار تستبدل سفيرتها بصمت وأسئلة عن الأسباب","bad"]] }
+      ]
+    },
+    {
+      t0:1260, title:"إعادة البناء",
+      q:"الحملة انطلقت. كيف تعيدين الثقة مع جمهور المنطقة؟",
+      sys:"الساعة 9:00 مساءً · الترند هدأ",
+      incoming:[
+        [0,"hana","أنتظر أشوف وش بيسوون لأهل منطقتي فعلاً","neutral"],
+        [2,"faisal","الاعتذار بدأ، والتصرف هو اللي يحدد","neutral"],
+        [4,"mag","هل تتحول أزمة نوّار إلى فرصة لإعادة بناء الثقة؟","neutral"]
+      ],
+      best:"visit",
+      why:"الاعتذار يفتح الباب، والفعل هو اللي يدخّل منه. مبادرة حقيقية مع أهالي المنطقة، بدون تصوير مبالغ فيه، تحول الاعتذار من كلام إلى علاقة.",
+      options:[
+        { k:"visit", t:"مبادرة حقيقية مع أهالي المنطقة", d:"شراكة مع جمعية محلية وفعالية مع نساء المنطقة",
+          fx:{trust:12,press:-8,reg:10},
+          reacts:[["hana","نوّار نظمت فعالية بمنطقتنا مع جمعية محلية. شي حقيقي","good"],["mag","نوّار تطلق مبادرة محلية بعد الأزمة وتحظى بتفاعل إيجابي","good"]] },
+        { k:"disc", t:"كود خصم للمنطقة", d:"خصم خاص لأهالي المنطقة المعنية",
+          fx:{trust:-8,press:6,reg:-2},
+          reacts:[["faisal","خصم؟ يشترون رضانا بكود؟","bad"],["mag","كود خصم نوّار لأهالي المنطقة يثير جدل جديد","bad"]] },
+        { k:"ad", t:"إعلان مصالحة", d:"فيديو مؤثر يعتذر ويجمع الناس",
+          fx:{trust:-6,press:4,reg:-4},
+          reacts:[["hana","الإعلان جميل، بس أبي فعل مو إعلان","neutral"],["mag","نوّار تنشر فيديو مصالحة بعد الأزمة","neutral"]] },
+        { k:"none", t:"نركز على الحملة", d:"نمشي بالخطة ونترك الأزمة وراءنا",
+          fx:{trust:-10,press:6,reg:-4},
+          reacts:[["faisal","نسوا الموضوع بسرعة","bad"],["mag","نوّار تمضي في حملتها ولا خطوات إضافية بعد الاعتذار","neutral"]] }
+      ]
+    }
+  ]
+});
+
+/* ===================== الحالة 4: عيب في منتج ===================== */
+CASES.push({
+  id:"product", num:"CASE 04", icon:"battery", name:"عيب في منتج", brand:"بَوْر", sector:"إلكترونيات",
+  level:"صعب", lvl:3, mins:"4 دقايق",
+  blurb:"شاحن متنقل يسخن وينفث دخان في فيديو، وحالتين ثانيتين ظهرت بعده.",
+  brief:[
+    "أنت مدير الاتصال في «بَوْر»، شركة إلكترونيات. الساعة 6:30 المغرب، ومستخدم نشر فيديو لشاحنكم المتنقل P20 وهو يسخن وينفث دخان جنب سريره. خلال ساعة ظهرت حالتين ثانيتين.",
+    "بعتوا حوالي 80 ألف وحدة من الموديل. الفريق الهندسي يقول: «ما نعرف السبب بعد». وفي ناس ينامون الحين والشاحن جنبهم."
+  ],
+  facts:[["80 ألف","وحدة مباعة"],["3","حالات في ساعة"],["18:30","وقت ظهور الفيديو"],["؟","السبب غير معروف"]],
+  start:{trust:60,press:25,reg:55},
+  meters:{trust:"ثقة العملاء",press:"ضغط الإعلام",reg:"الجهات الرقابية"},
+  rounds:[
+    {
+      t0:1110, title:"أول قرار",
+      q:"ما فيه سبب مؤكد، وفيه ناس ينامون والشاحن جنبهم. وش تسوي؟",
+      sys:"#بور_P20 يدخل الترند",
+      incoming:[
+        [0,"omar","شاحن بَوْر P20 ولّع جنب سريري!! الحمدلله صحيت (فيديو)","bad"],
+        [2,"tech","ثلاث حالات في ساعة. هل فيه عيب تصنيع في دفعة P20؟","neutral"],
+        [3,"reem","عندي نفس الشاحن وحاطته على الشاحن الحين… أفصله؟","bad"],
+        [4,"hind","سلامة المستهلك أهم من سمعة الشركة. أي شركة تتأخر بالتحذير تتحمل المسؤولية","neutral"]
+      ],
+      best:"warn",
+      why:"لما تكون السلامة على المحك، السرعة أهم من اليقين. التحذير الاحترازي ممكن يخسرك مبيعات، لكن التأخير ممكن يخسرك أرواح وثقة ما ترجع.",
+      options:[
+        { k:"warn", t:"تحذير فوري: أوقفوا الاستخدام", d:"نعلن إيقاف استخدام الموديل P20 احتياطاً لين نفحص",
+          fx:{trust:8,press:8,reg:16},
+          reacts:[["reem","فصلته فوراً. شكراً إنكم حذرتونا بدري","good"],["tech","بَوْر تدعو لإيقاف P20 احترازياً وتفتح تحقيقاً","good"]] },
+        { k:"isolate", t:"نقول حالات فردية", d:"«الحوادث نادرة وغالباً بسبب سوء استخدام»", flag:"minimized",
+          fx:{trust:-24,press:24,reg:-18},
+          reacts:[["omar","سوء استخدام؟ الشاحن كان على الطاولة!","bad"],["tech","بَوْر تصف الحوادث بالفردية وسط تزايد الحالات","bad"]] },
+        { k:"check", t:"نصدر تحذير بعد التأكد من السبب", d:"ننتظر نتيجة الفحص الهندسي",
+          fx:{trust:-14,press:14,reg:-12},
+          reacts:[["reem","وإحنا ننتظر الفحص، وشاحني شغال جنبي؟","bad"],["hind","التأخير في التحذير مسؤولية قانونية","bad"]] },
+        { k:"discount", t:"نعرض استبدالاً لمن يطلب", d:"نستبدل لمن يتواصل معنا فقط بدون إعلان عام",
+          fx:{trust:-6,press:8,reg:-4},
+          reacts:[["omar","لازم أتواصل أنا أول؟ وغيري ما يدري؟","bad"],["tech","بَوْر تعرض استبدالاً فردياً دون تحذير عام","neutral"]] }
+      ]
+    },
+    {
+      t0:1170, title:"الاستدعاء",
+      q:"الفحص أكد: عيب في دفعة محددة. وش تعلن؟",
+      sys:"مرّت ساعة · الفحص الأولي ينتهي",
+      incoming:[
+        [0,"salem","كمهندس: السخونة بهالشكل غالباً عيب في خلية البطارية. دفعة محددة على الأرجح","neutral"],
+        [2,"tech","مصادر: الفحص يؤكد عيباً في دفعة محددة من P20","neutral"],
+        [3,"omar","ابي استرجع فلوسي وشاحني الحين","bad"]
+      ],
+      best:"recall",
+      why:"الاستدعاء الرسمي مع رقم تسلسلي يخلي كل عميل يتأكد بنفسه، ويثبت إنك حاطّ سلامتهم قبل أرباحك. الاستبدال الصامت يعني ناس تبقى معها وحدة خطرة وما تدري.",
+      options:[
+        { k:"recall", t:"استدعاء كامل للدفعة مع استرداد المبلغ", d:"إعلان رسمي، رقم تسلسلي للتحقق، واسترداد كامل",
+          fx:{trust:14,press:-6,reg:16},
+          reacts:[["omar","استرجعت فلوسي والتطبيق عطاني رقم التسلسل. محترمين","good"],["tech","بَوْر تعلن استدعاءً رسمياً لدفعة P20 مع استرداد كامل","good"]] },
+        { k:"swap", t:"استبدال بدون إعلان استدعاء", d:"نستبدل بصمت لمن يطلب", flag:"minimized",
+          fx:{trust:-14,press:12,reg:-14},
+          reacts:[["hind","استبدال بدون إعلان؟ هذا إخفاء لعيب خطر","bad"],["tech","بَوْر تتجنب مصطلح الاستدعاء رغم تأكد العيب","bad"]] },
+        { k:"partial", t:"استدعاء جزئي لأرقام محددة", d:"نحصر الاستدعاء بأرقام تسلسلية معروفة",
+          fx:{trust:2,press:2,reg:6},
+          reacts:[["salem","الحصر منطقي، بس لازم تتأكدون ما فيه أرقام ثانية","neutral"],["tech","بَوْر تعلن استدعاءً جزئياً وتحدد أرقاماً تسلسلية","neutral"]] },
+        { k:"voucher", t:"قسيمة شراء للموديل الجديد", d:"نعوّض بخصم على منتج ثاني",
+          fx:{trust:-12,press:8,reg:-10},
+          reacts:[["omar","قسيمة؟ أبي فلوسي مو إعلان لمنتج ثاني","bad"],["tech","تعويض بقسائم شراء يثير غضب المستهلكين","bad"]] }
+      ],
+      onStart:function(S){
+        if(S.flags.minimized){
+          return {
+            fx:{trust:-6,press:10,reg:-4},
+            sys:"تقليلك من الخطر السابق ارتد عليك",
+            extra:[[1,"omar","كانوا يقولون «حالات فردية». والحين العيب مؤكد","bad"]]
+          };
+        }
+      }
+    },
+    {
+      t0:1260, title:"الشرح",
+      q:"كيف تشرح للناس وش صار بالضبط؟",
+      sys:"الساعة 9:00 مساءً · الناس تسأل عن السبب",
+      incoming:[
+        [0,"reem","وش اللي صار بالضبط؟ ولا بس نتوقع؟","bad"],
+        [2,"salem","اللي يشرح السبب بوضوح يكسب ثقتي","neutral"],
+        [3,"tech","بَوْر تحت الضغط لتفسير السبب وإجراءاتها","neutral"]
+      ],
+      best:"transparent",
+      why:"الناس ما تبي اعتراف فقط، تبي فهم. شرح مبسّط للسبب وللتغيير اللي سويتوه في التصنيع يحوّل الخوف إلى ثقة، وبعده يجي البث المباشر.",
+      options:[
+        { k:"transparent", t:"تقرير فني مبسّط", d:"نشرح السبب بلغة بسيطة ورسوم، ونعلن وش غيّرنا بالتصنيع",
+          fx:{trust:12,press:-8,reg:8},
+          reacts:[["salem","شرح واضح ومبسّط. هذا اللي يبني ثقة","good"],["reem","فهمت أخيراً وش صار. شكراً","good"]] },
+        { k:"jargon", t:"بيان هندسي متخصص", d:"مصطلحات تقنية دقيقة وتفاصيل معقدة",
+          fx:{trust:-4,press:2,reg:4},
+          reacts:[["reem","ما فهمت شي من البيان","bad"],["tech","بيان بَوْر دقيق لكنه معقّد على العميل العادي","neutral"]] },
+        { k:"supplier", t:"نحمّل المورد", d:"نقول إن مورد الخلايا هو السبب",
+          fx:{trust:-12,press:10,reg:-4},
+          reacts:[["omar","أنتم اخترتوا المورد. المسؤولية عليكم","bad"],["tech","بَوْر تحمّل مورّدها المسؤولية والانتقادات تتصاعد","bad"]] },
+        { k:"live", t:"بث مباشر مع الإدارة والمهندسين", d:"نجاوب على أسئلة الناس مباشرة",
+          fx:{trust:8,press:-2,reg:4},
+          reacts:[["reem","البث جاوب على أسئلتي. بس ما كان فيه تفاصيل كافية","neutral"],["tech","بث مباشر من بَوْر: الإدارة تجيب عن أسئلة الجمهور","good"]] }
+      ]
+    },
+    {
+      t0:1380, title:"الوقاية",
+      q:"كيف تضمن إن الحادث ما يتكرر؟",
+      sys:"الساعة 11:00 ليلاً · الوضع بدأ يستقر",
+      incoming:[
+        [0,"salem","وش اللي تغيّر فعلاً بالتصنيع؟","neutral"],
+        [2,"hind","الثقة تُبنى بالالتزام الدائم مو بالبيان","neutral"],
+        [4,"tech","عيون الجهات الرقابية على بَوْر خلال الأسابيع القادمة","neutral"]
+      ],
+      best:"audit",
+      why:"بعد الاستدعاء، السؤال الأهم: هل يتكرر؟ فحص مستقل ومعايير جودة أشد تبيّن إن التغيير في النظام، مو بس في الدفعة.",
+      options:[
+        { k:"audit", t:"فحص مستقل ومعايير جودة جديدة", d:"جهة مستقلة تفحص خط الإنتاج وننشر ملخص النتائج",
+          fx:{trust:12,press:-10,reg:16},
+          reacts:[["salem","فحص مستقل مع نشر النتائج؟ احترافي جداً","good"],["tech","بَوْر تعلن فحصاً مستقلاً لخطوط إنتاجها","good"]] },
+        { k:"price", t:"تخفيض أسعار الموديلات", d:"نخفض أسعار شواحننا لاسترجاع المبيعات",
+          fx:{trust:-6,press:4,reg:-4},
+          reacts:[["omar","رخص السعر؟ بس السلامة أهم","bad"],["tech","بَوْر تخفض الأسعار بعد الاستدعاء","neutral"]] },
+        { k:"rebrand", t:"نغيّر اسم المنتج", d:"نطلق نفس الشاحن باسم جديد",
+          fx:{trust:-18,press:14,reg:-12},
+          reacts:[["omar","نفس الشاحن باسم جديد؟ مو معقول","bad"],["tech","بَوْر تعيد إطلاق منتجها باسم جديد وسط انتقادات","bad"]] },
+        { k:"moveon", t:"نركز على الموديل الجديد", d:"نوجه الحملات للمنتج الجديد ونترك الأزمة",
+          fx:{trust:-10,press:6,reg:-6},
+          reacts:[["reem","تركوا الموضوع بسرعة. أنا لسا قلقانة","bad"],["tech","بَوْر تتحول للموديل الجديد دون خطوات وقائية معلنة","neutral"]] }
+      ]
+    }
+  ]
+});
+/* ===================== المحرك ===================== */
+(function(){
+  /* إعدادات صاحب الموقع: عدّلها هنا */
+  var OWNER = { name: "هيا", handle: "@thePrhaya" };
+  var LI_URL = "https://www.linkedin.com/in/haya-almuzan-04462433b";
+  var X_URL = "https://x.com/thePrhaya";
+  var LI_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9.75h4v11.5H3zM9.5 9.75h3.8v1.6h.06c.53-1 1.84-2.05 3.8-2.05 4.06 0 4.84 2.67 4.84 6.14v5.8h-4v-5.15c0-1.23-.02-2.8-1.7-2.8-1.7 0-1.96 1.33-1.96 2.7v5.25h-4z"/></svg>';
+  var X_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.3L5.3 21H2.2l7.3-8.3L2 3h6.4l4.4 5.8zm-1.1 16.2h1.7L7.4 4.7H5.6z"/></svg>';
+  function fillSocial(box){
+    box.innerHTML = "";
+    [[LI_URL, LI_SVG, "تلقاني في لينكدان"], [X_URL, X_SVG, "تلقاني في X"]].forEach(function(s){
+      var a = el("a", "sbtn"); a.href = s[0]; a.target = "_blank"; a.rel = "noopener noreferrer";
+      a.innerHTML = s[1]; a.appendChild(el("span", "", s[2]));
+      box.appendChild(a);
+    });
+  }
+
+  var METERS = [ {k:"trust"}, {k:"press"}, {k:"reg"} ];
+  var TIMES = [[30,"30 ث"],[45,"45 ث"],[60,"60 ث"],[0,"بدون وقت"]];
+
+  var $ = function(s){ return document.querySelector(s); };
+  function el(tag, cls, txt){ var e = document.createElement(tag); if(cls) e.className = cls; if(txt != null) e.textContent = txt; return e; }
+  function clamp(v){ return Math.max(0, Math.min(100, v)); }
+  function T(m){ var h = Math.floor(m/60)%24, mi = m%60; return String(h).padStart(2,"0")+":"+String(mi).padStart(2,"0"); }
+  function good(k, v){ return k === "press" ? 100 - v : v; }
+  function colorFor(k, v){ var g = good(k, v); return g >= 60 ? "var(--ok)" : (g >= 35 ? "var(--amber)" : "var(--alarm)"); }
+  function hexFor(k, v){ var g = good(k, v); return g >= 60 ? "#2fd0a1" : (g >= 35 ? "#f2b134" : "#ff4d3d"); }
+
+  /* ===== تخزين خفيف لكل زائر ===== */
+  var settings = { time: 45 };
+  try { var st = localStorage.getItem("cr_time"); if(st !== null && [0,30,45,60].indexOf(+st) > -1) settings.time = +st; } catch(e){}
+  function saveTime(){ try { localStorage.setItem("cr_time", String(settings.time)); } catch(e){} }
+  function getBest(id){ try { var v = localStorage.getItem("cr_best_"+id); return v === null ? null : +v; } catch(e){ return null; } }
+  function setBest(id, v){ try { var o = getBest(id); if(o === null || v > o) localStorage.setItem("cr_best_"+id, String(v)); } catch(e){} }
+
+  /* ===== الصوت وسجل اللاعب ===== */
+  var snd = { on:true };
+  try { if(localStorage.getItem("cr_snd") === "0") snd.on = false; } catch(e){}
+  var actx = null;
+  function beep(freq, dur, type, vol){
+    if(!snd.on) return;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      if(actx.state === "suspended") actx.resume();
+      var o = actx.createOscillator(), g = actx.createGain();
+      o.type = type || "sine"; o.frequency.value = freq;
+      g.gain.setValueAtTime(vol || .05, actx.currentTime);
+      g.gain.exponentialRampToValueAtTime(.0001, actx.currentTime + dur);
+      o.connect(g); g.connect(actx.destination);
+      o.start(); o.stop(actx.currentTime + dur);
+    } catch(e){}
+  }
+  function paintSnd(){
+    var b = $("#snd"); b.textContent = snd.on ? "الصوت: شغّال" : "الصوت: مطفي"; b.classList.toggle("on", snd.on);
+    var box = $("#snd-brief"); box.innerHTML = "";
+    [[true,"شغّال"],[false,"مطفي"]].forEach(function(o){
+      var x = el("button", "seg" + (snd.on === o[0] ? " on" : ""), o[1]); x.type = "button";
+      x.setAttribute("role", "radio"); x.setAttribute("aria-checked", snd.on === o[0] ? "true" : "false");
+      x.addEventListener("click", function(){ snd.on = o[0]; try { localStorage.setItem("cr_snd", snd.on ? "1" : "0"); } catch(e){} paintSnd(); if(snd.on) beep(660, .1, "triangle", .05); });
+      box.appendChild(x);
+    });
+  }
+  function getHist(){ try { return JSON.parse(localStorage.getItem("cr_hist") || "[]"); } catch(e){ return []; } }
+  function pushHist(h){ try { var a = getHist(); a.unshift(h); localStorage.setItem("cr_hist", JSON.stringify(a.slice(0, 4))); } catch(e){} }
+
+  /* أعلى نتيجة ممكنة: نحاكي اللعب بالقرار الأمثل في كل جولة */
+  function maxScore(c){
+    var s = { trust:c.start.trust, press:c.start.press, reg:c.start.reg, flags:{} };
+    c.rounds.forEach(function(r){
+      var ctx = r.onStart ? r.onStart(s) : null;
+      if(ctx && ctx.fx) METERS.forEach(function(m){ s[m.k] = clamp(s[m.k] + (ctx.fx[m.k] || 0)); });
+      var o = r.options.filter(function(x){ return x.k === r.best; })[0];
+      METERS.forEach(function(m){ s[m.k] = clamp(s[m.k] + (o.fx[m.k] || 0)); });
+      if(o.flag) s.flags[o.flag] = true;
+    });
+    return Math.round((s.trust + (100 - s.press) + s.reg) / 3);
+  }
+  function pickCase(skip){
+    var all = CASES.filter(function(c){ return !skip || c.id !== skip; });
+    var fresh = all.filter(function(c){ return getBest(c.id) === null; });
+    var pool = fresh.length ? fresh : all;
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  /* ===== حالة اللعبة ===== */
+  var S = null, cur = null;
+  var feedT = [], armT = 0, raf = 0, tStart = 0, answered = true, LIMIT = 45000, exitT = 0, toastT = 0;
+  function later(fn, ms){ var id = setTimeout(fn, ms); feedT.push(id); return id; }
+  function clearAll(){ feedT.forEach(clearTimeout); feedT = []; clearTimeout(armT); cancelAnimationFrame(raf); document.body.classList.remove("hotbg"); }
+
+  /* ===== الشاشات ===== */
+  function view(name){
+    ["home","brief","play","end"].forEach(function(v){ $("#"+v).hidden = (v !== name); });
+    $("#nav").hidden = (name === "play");
+    $("#hud").hidden = (name !== "play");
+    if(name === "home") startMonitor(); else stopMonitor();
+    window.scrollTo(0, 0);
+  }
+  function scrollToId(id){
+    var go = function(){ var t = document.getElementById(id); if(t) t.scrollIntoView({behavior:"smooth", block:"start"}); };
+    if($("#home").hidden){ view("home"); setTimeout(go, 60); } else go();
+  }
+  function toast(msg){
+    var t = $("#toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastT); toastT = setTimeout(function(){ t.classList.remove("show"); }, 3200);
+  }
+
+  /* ===== عناصر مشتركة ===== */
+  function tweetNode(key, text, tone, clock){
+    var a = ACCOUNTS[key];
+    var li = el("li", "tw " + (tone || "neutral"));
+    li.appendChild(el("div", "av", a.n.trim().charAt(0)));
+    var body = el("div"), th = el("div", "th");
+    th.appendChild(el("i", "tone"));
+    th.appendChild(el("b", "", a.n));
+    if(a.tag) th.appendChild(el("span", "tag", a.tag));
+    th.appendChild(el("span", "h", a.h));
+    if(clock) th.appendChild(el("time", "", clock));
+    body.appendChild(th); body.appendChild(el("p", "", text));
+    li.appendChild(body);
+    return li;
+  }
+  function renderTime(box){
+    box.innerHTML = "";
+    TIMES.forEach(function(t){
+      var b = el("button", "seg" + (settings.time === t[0] ? " on" : ""), t[1]);
+      b.type = "button"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", settings.time === t[0] ? "true" : "false");
+      b.addEventListener("click", function(){ settings.time = t[0]; saveTime(); renderTime($("#time-home")); renderTime($("#time-brief")); });
+      box.appendChild(b);
+    });
+  }
+  function renderCases(){
+    var g = $("#case-grid"); g.innerHTML = "";
+    CASES.forEach(function(c){
+      var a = el("article", "case frame");
+      var top = el("div", "case-top"); top.appendChild(el("span", "cnum", c.num)); top.appendChild(el("span", "lvl l"+c.lvl, c.level)); a.appendChild(top);
+      var ic = el("div"); ic.innerHTML = ICONS[c.icon]; a.appendChild(ic);
+      a.appendChild(el("h3", "", c.name));
+      a.appendChild(el("p", "sector", "«"+c.brand+"» · "+c.sector));
+      a.appendChild(el("p", "blurb", c.blurb));
+      var meta = el("div", "case-meta");
+      meta.appendChild(el("span", "", c.rounds.length+" قرارات")); meta.appendChild(el("span", "", c.mins));
+      var b = getBest(c.id); if(b !== null) meta.appendChild(el("span", "best", "أفضل نتيجة "+b+"%"));
+      a.appendChild(meta);
+      var btn = el("button", "btn primary", "افتح الملف"); btn.type = "button";
+      btn.addEventListener("click", function(){ openBrief(c.id); });
+      a.appendChild(btn);
+      g.appendChild(a);
+    });
+    TEASERS.forEach(function(c){
+      var a = el("article", "case frame soon");
+      var top = el("div", "case-top"); top.appendChild(el("span", "cnum", c.num)); top.appendChild(el("span", "lvl", "قريباً")); a.appendChild(top);
+      var ic = el("div"); ic.innerHTML = ICONS[c.icon]; a.appendChild(ic);
+      a.appendChild(el("h3", "", c.name));
+      a.appendChild(el("p", "sector", c.sector));
+      a.appendChild(el("p", "blurb", c.blurb));
+      g.appendChild(a);
+    });
+  }
+
+  /* التحدّي وجدار البطاقات: أمثلة توضيحية معلّمة بوضوح + نتائج اللاعب الحقيقية */
+  var EXAMPLES = [
+    { id:"leak",       score:86, who:"ريم",      note:"ظنيت إني بنجح، وقرار النبرة كان غلطتي." },
+    { id:"food",       score:71, who:"فهد",      note:"فتح المطبخ للتفتيش كان أحلى قرار سويته." },
+    { id:"product",    score:58, who:"نوف",      note:"قلت «حالات فردية» وانصدمت من الردود." },
+    { id:"ambassador", score:77, who:"سلطان",    note:"ما توقعت إن حذف التغريدات يخرب الموضوع." },
+    { id:"leak",       score:42, who:"أبو خالد", note:"جربت أنفي الخبر. الأزمة أكلتني." }
+  ];
+  function caseById(id){ return CASES.filter(function(c){ return c.id === id; })[0]; }
+  function sampleCard(item, label, who, note){
+    var c = caseById(item.id), rk = rankFor(item.score);
+    var d = el("article", "sample");
+    d.appendChild(el("span", "tagx", label));
+    d.appendChild(el("div", "sc", item.score + "%"));
+    d.appendChild(el("div", "sr", rk.t));
+    d.appendChild(el("div", "sm", c.name + " · «" + c.brand + "»"));
+    if(who) d.appendChild(el("div", "who", who));
+    if(note) d.appendChild(el("p", "note", "«" + note + "»"));
+    return d;
+  }
+  function renderHome(){
+    renderCases();
+    var bench = $("#bench"); bench.innerHTML = "";
+    CASES.forEach(function(c){
+      var t = el("div", "tile");
+      t.appendChild(el("div", "tn", c.name));
+      t.appendChild(el("div", "ts", maxScore(c) + "%"));
+      var mine = getBest(c.id);
+      var tm = el("div", "tm", "أعلى نتيجة ممكنة · ");
+      if(mine === null) tm.appendChild(document.createTextNode("ما لعبتها بعد"));
+      else { var b = el("b", "", "أفضل نتيجة لك " + mine + "%"); tm.appendChild(b); }
+      t.appendChild(tm);
+      bench.appendChild(t);
+    });
+    var played = CASES.filter(function(c){ return getBest(c.id) !== null; }).length;
+    var car = $("#career");
+    if(played){
+      car.hidden = false; car.textContent = "";
+      car.appendChild(document.createTextNode("أنجزت "));
+      car.appendChild(el("b", "", played + " من " + CASES.length));
+      car.appendChild(document.createTextNode(" حالات. كمّل لين تفتح كلها."));
+    } else car.hidden = true;
+
+    var hist = getHist(), wall = $("#wall-grid"); wall.innerHTML = "";
+    hist.forEach(function(h){ if(caseById(h.id)) wall.appendChild(sampleCard(h, "نتيجتك", "", "")); });
+    $("#wall-title").textContent = hist.length ? "نتائجك وأمثلة من البطاقات" : "كذا تبان نتيجتك";
+    $("#wall-note").textContent = hist.length
+      ? "بطاقات «مثال توضيحي» من تصميم الموقع، مو لاعبين حقيقيين."
+      : "هذي بطاقات توضيحية من تصميم الموقع، مو لاعبين حقيقيين. نتيجتك الحقيقية تظهر هنا بعد أول لعبة.";
+    EXAMPLES.forEach(function(ex){
+      var c = caseById(ex.id); if(!c) return;
+      wall.appendChild(sampleCard({ id:ex.id, score:Math.min(ex.score, maxScore(c)) }, "مثال توضيحي", ex.who, ex.note));
+    });
+  }
+
+  /* ===== المراقب المتحرك في الصفحة الرئيسية ===== */
+  var MON = { t:null, count:40, step:0 };
+  var MON_TW = [
+    ["abu","هذا رقمي وعنواني فعلاً!! وش هالمصيبة","bad"],
+    ["news","عاجل: تسريب مزعوم لبيانات عملاء تطبيق توصيل","neutral"],
+    ["noura","وين صوت الشركة؟ ننتظر كلمة","bad"],
+    ["sultan","البيانات حقيقية ومرتبة. جربوا تدورون على أرقامكم","bad"],
+    ["reem","عندي نفس التطبيق، أغيّر كلمة المرور؟","neutral"],
+    ["hind","من حقك تعرف وش صار ببياناتك","neutral"]
+  ];
+  var MON_VALS = [[55,30,55],[52,44,50],[60,38,62],[48,55,45],[66,34,70],[58,42,58]];
+  function setMon(vals){
+    ["trust","press","reg"].forEach(function(k, i){
+      var v = vals[i];
+      $("#m-v"+i).textContent = v;
+      var b = $("#m-b"+i); b.style.width = v + "%"; b.style.setProperty("--c", colorFor(k, v));
+    });
+  }
+  function monTweet(i){
+    var t = MON_TW[i % MON_TW.length];
+    var f = $("#m-feed");
+    f.insertBefore(tweetNode(t[0], t[1], t[2], ""), f.firstChild);
+    while(f.children.length > 3) f.removeChild(f.lastChild);
+  }
+  function startMonitor(){
+    stopMonitor();
+    MON.count = 40; MON.step = 0;
+    $("#m-feed").innerHTML = "";
+    monTweet(1); monTweet(0);
+    setMon(MON_VALS[0]);
+    $("#m-count").textContent = MON.count; $("#m-bar").style.width = "100%";
+    MON.t = setInterval(function(){
+      MON.count--;
+      if(MON.count < 0){ MON.count = 40; MON.step = 0; }
+      $("#m-count").textContent = MON.count;
+      $("#m-bar").style.width = (MON.count/40*100) + "%";
+      $("#monitor").classList.toggle("hot", MON.count <= 10);
+      if(MON.count % 4 === 0){ MON.step++; monTweet(MON.step + 1); setMon(MON_VALS[MON.step % MON_VALS.length]); }
+    }, 1000);
+  }
+  function stopMonitor(){ if(MON.t){ clearInterval(MON.t); MON.t = null; } }
+
+  /* ===== ملف الحالة ===== */
+  function openBrief(id){
+    cur = CASES.filter(function(c){ return c.id === id; })[0];
+    $("#b-num").textContent = cur.num;
+    $("#b-title").textContent = cur.name;
+    $("#b-sub").textContent = "«"+cur.brand+"» · "+cur.sector+" · "+cur.level;
+    var body = $("#b-body"); body.innerHTML = "";
+    cur.brief.forEach(function(p){ body.appendChild(el("p", "", p)); });
+    var facts = $("#b-facts"); facts.innerHTML = "";
+    cur.facts.forEach(function(f){ var d = el("div", "fact"); d.appendChild(el("b", "", f[0])); d.appendChild(el("span", "", f[1])); facts.appendChild(d); });
+    renderTime($("#time-brief"));
+    view("brief");
+  }
+
+  /* ===== المؤشرات ===== */
+  function paintMeters(){
+    METERS.forEach(function(m){
+      var v = S[m.k];
+      $("#v-"+m.k).textContent = Math.round(v);
+      var b = $("#b-"+m.k);
+      b.style.width = v + "%";
+      b.style.setProperty("--c", colorFor(m.k, v));
+    });
+  }
+  function applyFx(fx){
+    var worst = false, great = false;
+    METERS.forEach(function(m){
+      var d = fx[m.k] || 0;
+      if(!d) return;
+      var before = S[m.k];
+      S[m.k] = clamp(before + d);
+      var real = Math.round(S[m.k] - before);
+      var e = $("#d-"+m.k);
+      e.className = "delta " + (good(m.k, real) >= 0 ? "g" : "b");
+      e.textContent = (real > 0 ? "+" : "") + real;
+      e.style.animation = "none"; void e.offsetWidth; e.style.animation = "";
+      if(good(m.k, real) <= -12) worst = true;
+      if(good(m.k, real) >= 12) great = true;
+    });
+    paintMeters();
+    if(worst){
+      var h = $("#hud"); h.classList.remove("shake"); void h.offsetWidth; h.classList.add("shake");
+      beep(180, .3, "sawtooth", .05);
+    } else if(great){
+      beep(660, .12, "triangle", .05); setTimeout(function(){ beep(880, .16, "triangle", .05); }, 130);
+    }
+  }
+  function addTweet(key, text, tone, clock){
+    var f = $("#feed");
+    f.insertBefore(tweetNode(key, text, tone, clock), f.firstChild);
+    f.scrollTop = 0;
+  }
+  function addSys(text, red){
+    var f = $("#feed");
+    f.insertBefore(el("li", "sys" + (red ? " red" : ""), text), f.firstChild);
+    f.scrollTop = 0;
+  }
+
+  /* ===== اللعبة ===== */
+  function newGame(){
+    clearAll();
+    S = { trust:cur.start.trust, press:cur.start.press, reg:cur.start.reg, round:0, choices:[], flags:{}, sharePromise:null };
+    LIMIT = settings.time * 1000;
+    $("#feed").innerHTML = "";
+    METERS.forEach(function(m){ $("#l-"+m.k).textContent = cur.meters[m.k]; $("#d-"+m.k).textContent = ""; });
+    paintMeters();
+    view("play");
+    showAlert(startRound);
+  }
+
+  /* شاشة «عاجل» قبل بداية الحالة: تعطي إحساس الأزمة وتخلي اللاعب يستعد */
+  function showAlert(cb){
+    var a = $("#alert"), done = false, t = 0;
+    $("#alert-t").textContent = "عاجل: " + cur.name + " في «" + cur.brand + "»";
+    $("#alert-s").textContent = cur.blurb;
+    a.hidden = false;
+    beep(880, .12, "square", .04); setTimeout(function(){ beep(660, .12, "square", .04); }, 180);
+    function go(){ if(done) return; done = true; clearTimeout(t); a.hidden = true; a.onclick = null; cb(); }
+    t = setTimeout(go, 2600);
+    a.onclick = go;
+  }
+
+  function startRound(){
+    var r = cur.rounds[S.round];
+    answered = false;
+    $("#clock").textContent = T(r.t0);
+    $("#rc").textContent = "القرار " + (S.round+1) + " من " + cur.rounds.length;
+    $("#dtitle").textContent = r.title;
+    $("#dq").textContent = r.q;
+    $("#after").hidden = true;
+    $("#next").hidden = true;
+    $("#hud").classList.remove("hot");
+    $("#count").textContent = LIMIT ? Math.round(LIMIT/1000) : "∞";
+    $("#tbar").style.width = "100%";
+    $("#tbarwrap").classList.toggle("off", !LIMIT);
+
+    var opts = $("#opts"); opts.innerHTML = "";
+    /* ترتيب الخيارات عشوائي في كل مرة، عشان القرار الأمثل ما يكون دايماً بنفس المكان */
+    var order = r.options.map(function(_, i){ return i; });
+    for(var k = order.length - 1; k > 0; k--){ var j = Math.floor(Math.random()*(k+1)); var tmp = order[k]; order[k] = order[j]; order[j] = tmp; }
+    S.order = order;
+    order.forEach(function(oi, pos){
+      var o = r.options[oi];
+      var b = el("button", "opt"); b.type = "button"; b.dataset.oi = String(oi);
+      b.appendChild(el("span", "n", String(pos+1)));
+      var box = el("span");
+      box.appendChild(el("strong", "", o.t));
+      box.appendChild(el("span", "d", o.d));
+      b.appendChild(box);
+      b.addEventListener("click", function(){ choose(oi, false); });
+      opts.appendChild(b);
+    });
+
+    addSys("— " + T(r.t0) + " · " + r.title + " —");
+    var items = r.incoming.slice();
+    var ctx = r.onStart ? r.onStart(S) : null;
+    if(ctx && ctx.extra) items = items.concat(ctx.extra);
+    items.sort(function(a, b){ return a[0] - b[0]; });
+    items.forEach(function(it, idx){
+      later(function(){ addTweet(it[1], it[2], it[3], T(r.t0 + it[0])); }, 350 + idx*450);
+    });
+    later(function(){ addSys(r.sys); }, 350 + items.length*450);
+    if(ctx){
+      later(function(){ if(ctx.sys) addSys(ctx.sys, true); applyFx(ctx.fx); }, 900);
+    }
+
+    if(LIMIT){
+      /* العدّاد يبدأ بعد ما ينزل البث كامل، عشان تلحق تقرأ */
+      armT = setTimeout(function(){
+        if(answered) return;
+        tStart = performance.now();
+        tick();
+      }, 350 + items.length*450 + 400);
+    }
+  }
+
+  function tick(){
+    var left = Math.max(0, LIMIT - (performance.now() - tStart));
+    $("#count").textContent = Math.ceil(left/1000);
+    $("#tbar").style.width = (left/LIMIT*100) + "%";
+    var hot = left <= Math.min(8000, LIMIT/3);
+    $("#hud").classList.toggle("hot", hot);
+    document.body.classList.toggle("hotbg", hot);
+    var sec = Math.ceil(left/1000);
+    if(hot && sec !== tick.last && sec <= 5 && sec > 0){ tick.last = sec; beep(520 + (5 - sec)*60, .08, "square", .035); }
+    if(left <= 0){ choose(-1, true); return; }
+    raf = requestAnimationFrame(tick);
+  }
+
+  function choose(i, timedOut){
+    if(answered) return;
+    answered = true;
+    clearTimeout(armT); cancelAnimationFrame(raf);
+    $("#hud").classList.remove("hot");
+    document.body.classList.remove("hotbg");
+    tick.last = 0;
+    var r = cur.rounds[S.round];
+    var o = timedOut ? null : r.options[i];
+    var fx = timedOut ? TIMEOUT.fx : o.fx;
+    var reacts = timedOut ? TIMEOUT.reacts : o.reacts;
+    S.choices.push(timedOut ? "timeout" : o.k);
+    if(o && o.flag) S.flags[o.flag] = true;
+
+    Array.prototype.forEach.call($("#opts").children, function(b){
+      b.disabled = true;
+      b.classList.add(+b.dataset.oi === i ? "picked" : "dim");
+    });
+    $("#after").hidden = false;
+    $("#afterText").textContent = timedOut
+      ? "انتهى الوقت بدون قرار. الصمت هو الرد، وتابع كيف تفاعل الناس."
+      : "قرارك: «" + o.t + "». تابع كيف تفاعل الناس في البث.";
+
+    applyFx(fx);
+    var base = r.t0 + 7;
+    reacts.forEach(function(rc, idx){
+      later(function(){
+        $("#clock").textContent = T(base + idx*2);
+        addTweet(rc[0], rc[1], rc[2], T(base + idx*2));
+      }, 900 + idx*1000);
+    });
+    later(function(){
+      var nx = $("#next");
+      nx.textContent = (S.round === cur.rounds.length - 1) ? "شوف النتيجة" : "القرار التالي";
+      nx.hidden = false;
+      nx.focus({preventScroll:true});
+    }, 900 + reacts.length*1000);
+  }
+
+  function nextStep(){
+    if(S.round >= cur.rounds.length - 1){ finish(); return; }
+    S.round++;
+    startRound();
+  }
+
+  /* ===== النتيجة ===== */
+  function scoreNow(){ return Math.round((S.trust + (100 - S.press) + S.reg) / 3); }
+  function rankFor(sc){ return RANKS.filter(function(x){ return sc >= x.min; })[0]; }
+
+  function finish(){
+    clearAll();
+    view("end");
+    var sc = scoreNow(), rk = rankFor(sc);
+    S.score = sc; S.rank = rk;
+    var prevBest = getBest(cur.id);
+    setBest(cur.id, sc);
+    pushHist({ id:cur.id, score:sc });
+    $("#c-case").textContent = "ملف: " + cur.name + " «" + cur.brand + "»";
+    $("#rank").textContent = rk.t;
+    $("#rsub").textContent = rk.s;
+    $("#score").textContent = sc;
+    var arc = $("#arc");
+    arc.style.stroke = sc >= 70 ? "var(--ok)" : (sc >= 45 ? "var(--amber)" : "var(--alarm)");
+    arc.style.strokeDashoffset = "326.7";
+    requestAnimationFrame(function(){ requestAnimationFrame(function(){
+      arc.style.strokeDashoffset = String(326.7 * (1 - sc/100));
+    }); });
+
+    var cm = $("#cm"); cm.innerHTML = "";
+    METERS.forEach(function(m){
+      var li = el("li");
+      li.appendChild(el("span", "", cur.meters[m.k]));
+      var bar = el("div", "mb"), fill = el("i");
+      fill.style.width = S[m.k] + "%"; fill.style.setProperty("--c", colorFor(m.k, S[m.k]));
+      bar.appendChild(fill); li.appendChild(bar);
+      li.appendChild(el("b", "", String(Math.round(S[m.k]))));
+      cm.appendChild(li);
+    });
+
+    var match = 0;
+    S.choices.forEach(function(c, i){ if(c === cur.rounds[i].best) match++; });
+    var foot = $("#foot"); foot.innerHTML = "";
+    foot.appendChild(el("span", "", match + " من " + cur.rounds.length + " قرارات مطابقة للأمثل"));
+    if(OWNER.name || OWNER.handle){
+      var who = el("span");
+      who.appendChild(document.createTextNode("صُنع بواسطة "));
+      who.appendChild(el("b", "", OWNER.name));
+      who.appendChild(document.createTextNode(" "));
+      var hd = el("span", "mono", OWNER.handle); hd.dir = "ltr"; hd.style.unicodeBidi = "isolate";
+      who.appendChild(hd);
+      foot.appendChild(who);
+    }
+
+    var rv = $("#rv"); rv.innerHTML = "";
+    cur.rounds.forEach(function(r, i){
+      var pick = S.choices[i];
+      var bestOpt = r.options.filter(function(o){ return o.k === r.best; })[0];
+      var pickOpt = r.options.filter(function(o){ return o.k === pick; })[0];
+      var ok = pick === r.best;
+      var box = el("div", "rv");
+      var head = el("div", "rv-head");
+      head.appendChild(el("h3", "", "القرار " + (i+1) + " · " + r.title));
+      head.appendChild(el("span", "pill " + (ok ? "m" : "x"), ok ? "مطابق للأمثل" : "اختلفت عن الأمثل"));
+      box.appendChild(head);
+      var dl = el("dl");
+      var d1 = el("div"); d1.appendChild(el("dt", "", "قرارك")); d1.appendChild(el("dd", "", pickOpt ? pickOpt.t : "ما رديت (انتهى الوقت)")); dl.appendChild(d1);
+      if(!ok){ var d2 = el("div"); d2.appendChild(el("dt", "", "القرار الأمثل")); d2.appendChild(el("dd", "", bestOpt.t)); dl.appendChild(d2); }
+      box.appendChild(dl);
+      var why = el("p", "why"); why.appendChild(el("b", "", "ليش؟ ")); why.appendChild(document.createTextNode(r.why));
+      box.appendChild(why);
+      rv.appendChild(box);
+    });
+
+    $("#share").disabled = false; $("#share").textContent = "شاركها";
+    S.sharePromise = prepareShare();     /* نجهّز الصورة بالخلفية عشان الزر يستجيب فوراً */
+    /* أوسمة قصيرة تعطي اللاعب سبب يعيد */
+    var bd = $("#badges"); bd.innerHTML = "";
+    if(match === cur.rounds.length) bd.appendChild(el("span", "badge", "مطابقة كاملة للخبير"));
+    if(sc >= 70) bd.appendChild(el("span", "badge", "نجوت من الأزمة"));
+    if(S.choices.indexOf("timeout") === -1) bd.appendChild(el("span", "badge", "ولا قرار فاتك"));
+    if(prevBest !== null && sc > prevBest) bd.appendChild(el("span", "badge", "أفضل نتيجة جديدة (+" + (sc - prevBest) + ")"));
+    bd.hidden = !bd.children.length;
+
+    var nc = $("#nextcase"); nc.innerHTML = "";
+    if(CASES.length > 1){
+      var nx = pickCase(cur.id);
+      nc.appendChild(el("h3", "", "حالتك الجاية: " + nx.name));
+      nc.appendChild(el("p", "", nx.blurb));
+      var nb = el("button", "btn primary", "ادخل الحالة"); nb.type = "button"; nb.style.justifySelf = "start";
+      nb.addEventListener("click", function(){ openBrief(nx.id); });
+      nc.appendChild(nb); nc.hidden = false;
+    } else nc.hidden = true;
+
+    if(sc >= 70) beep(660, .12, "triangle", .05), setTimeout(function(){ beep(990, .2, "triangle", .05); }, 140);
+    renderHome();
+  }
+
+  /* ===== المشاركة كصورة ===== */
+  function loadFonts(){
+    if(!document.fonts || !document.fonts.load) return Promise.resolve();
+    return Promise.all([
+      document.fonts.load('700 100px "Readex Pro"', "غرفة الأزمات 0123456789%"),
+      document.fonts.load('600 40px "IBM Plex Sans Arabic"', "الجهات الرسمية"),
+      document.fonts.load('500 40px "IBM Plex Sans Arabic"', "الجهات الرسمية"),
+      document.fonts.load('400 40px "IBM Plex Sans Arabic"', "الجهات الرسمية"),
+      document.fonts.load('500 30px "IBM Plex Mono"', "0123456789")
+    ]).catch(function(){});
+  }
+
+  function drawCard(){
+    var W = 1080, H = 1350;
+    var cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    var x = cv.getContext("2d");
+    var FD = '"Readex Pro","IBM Plex Sans Arabic",Tahoma,sans-serif';
+    var FB = '"IBM Plex Sans Arabic",Tahoma,sans-serif';
+    var FM = '"IBM Plex Mono",ui-monospace,monospace';
+    var sc = S.score, rk = S.rank;
+
+    function txt(str, px, py, font, color, align){ x.font = font; x.fillStyle = color; x.textAlign = align; x.textBaseline = "middle"; x.fillText(str, px, py); }
+    function rr(px, py, w, h, r){ x.beginPath(); x.moveTo(px+r, py); x.arcTo(px+w, py, px+w, py+h, r); x.arcTo(px+w, py+h, px, py+h, r); x.arcTo(px, py+h, px, py, r); x.arcTo(px, py, px+w, py, r); x.closePath(); x.fill(); }
+    function wrap(text, maxW){
+      var words = text.split(" "), out = [], line = "";
+      words.forEach(function(w){
+        var t = line ? line + " " + w : w;
+        if(x.measureText(t).width > maxW && line){ out.push(line); line = w; } else line = t;
+      });
+      if(line) out.push(line);
+      return out;
+    }
+
+    x.fillStyle = "#0a0d11"; x.fillRect(0, 0, W, H);
+    var g = x.createRadialGradient(W/2, -120, 40, W/2, -120, 900);
+    g.addColorStop(0, "rgba(255,77,61,.24)"); g.addColorStop(1, "rgba(255,77,61,0)");
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+    x.strokeStyle = "rgba(255,255,255,.035)"; x.lineWidth = 1;
+    for(var i = 0; i <= W; i += 54){ x.beginPath(); x.moveTo(i+.5, 0); x.lineTo(i+.5, H); x.stroke(); }
+    for(var j = 0; j <= H; j += 54){ x.beginPath(); x.moveTo(0, j+.5); x.lineTo(W, j+.5); x.stroke(); }
+    x.strokeStyle = "#2c3744"; x.lineWidth = 2; x.strokeRect(40, 40, W-80, H-80);
+    x.strokeStyle = "#ff4d3d"; x.lineWidth = 6; x.lineCap = "butt";
+    x.beginPath(); x.moveTo(W-100, 40); x.lineTo(W-40, 40); x.lineTo(W-40, 100); x.stroke();
+    x.beginPath(); x.moveTo(100, H-40); x.lineTo(40, H-40); x.lineTo(40, H-100); x.stroke();
+
+    x.direction = "rtl";
+    var brand = "غرفة الأزمات";
+    x.font = "600 30px " + FB;
+    var bw = x.measureText(brand).width;
+    x.strokeStyle = "#ff4d3d"; x.lineWidth = 2;
+    x.strokeRect(W-96-bw-36, 96, bw+36, 52);
+    txt(brand, W-96-18, 123, "600 30px " + FB, "#ff4d3d", "right");
+    txt("ملف: " + cur.name + " «" + cur.brand + "»", 96, 123, "400 30px " + FB, "#8c99a8", "left");
+
+    var cx = W/2, cy = 470, r = 190;
+    x.lineCap = "round"; x.lineWidth = 30;
+    x.strokeStyle = "#232c37"; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI*2); x.stroke();
+    x.strokeStyle = sc >= 70 ? "#2fd0a1" : (sc >= 45 ? "#f2b134" : "#ff4d3d");
+    x.beginPath(); x.arc(cx, cy, r, -Math.PI/2, -Math.PI/2 + Math.PI*2*sc/100); x.stroke();
+    x.direction = "ltr";
+    txt(sc + "%", cx, cy + 6, "700 150px " + FD, "#e9eef3", "center");
+    x.direction = "rtl";
+
+    txt(rk.t, cx, 770, "700 72px " + FD, "#e9eef3", "center");
+    x.font = "400 34px " + FB;
+    wrap(rk.s, 860).forEach(function(l, n){ txt(l, cx, 838 + n*50, "400 34px " + FB, "#8c99a8", "center"); });
+
+    METERS.forEach(function(m, n){
+      var y = 990 + n*72, v = Math.round(S[m.k]);
+      txt(cur.meters[m.k], W-96, y, "500 32px " + FB, "#e9eef3", "right");
+      var right = W-96-290, bwid = 520, bh = 16;
+      x.fillStyle = "#232c37"; rr(right-bwid, y-bh/2, bwid, bh, 8);
+      var fw = Math.max(bh, bwid*v/100);
+      x.fillStyle = hexFor(m.k, v); rr(right-fw, y-bh/2, fw, bh, 8);
+      x.direction = "ltr";
+      txt(String(v), 96, y, "500 32px " + FM, "#e9eef3", "left");
+      x.direction = "rtl";
+    });
+
+    x.strokeStyle = "#232c37"; x.lineWidth = 2;
+    x.beginPath(); x.moveTo(96, 1212); x.lineTo(W-96, 1212); x.stroke();
+    txt("صُنع بواسطة " + OWNER.name, W-96, 1244, "600 30px " + FB, "#e9eef3", "right");
+    txt("تتفوق عليّ؟ جرّب غرفة الأزمات", W-96, 1284, "400 28px " + FB, "#8c99a8", "right");
+    x.direction = "ltr";
+    txt(OWNER.handle, 96, 1264, "500 30px " + FM, "#8c99a8", "left");
+    x.direction = "rtl";
+    return cv;
+  }
+
+  function prepareShare(){
+    return loadFonts().then(function(){
+      var cv = drawCard();
+      return new Promise(function(res){ cv.toBlob(function(b){ res(b ? { blob:b, canvas:cv } : null); }, "image/png"); });
+    }).catch(function(){ return null; });
+  }
+
+  var dlP = null;
+  function getDownloads(){
+    if(dlP) return dlP;
+    try {
+      if(window.claude && window.claude.use){
+        dlP = window.claude.use("downloads").then(function(d){ return d || null; }, function(){ return null; });
+        return dlP;
+      }
+    } catch(e){}
+    dlP = Promise.resolve(null);
+    return dlP;
+  }
+
+  function shareText(){
+    var url = ""; try { url = location.href.split("#")[0]; } catch(e){}
+    var t = "نتيجتي في «غرفة الأزمات» (" + cur.name + "): " + S.score + "% — " + S.rank.t + "\nتتفوق عليّ؟ جرّب: " + url;
+    if(OWNER.handle) t += "\n" + OWNER.handle;
+    return t;
+  }
+
+  function openSheet(canvas){
+    $("#sheet-img").src = canvas.toDataURL("image/png");
+    $("#sheet").hidden = false;
+  }
+
+  async function shareCard(){
+    var btn = $("#share");
+    btn.disabled = true; btn.textContent = "جاري التجهيز…";
+    try {
+      var img = await (S.sharePromise || prepareShare());
+      if(!img){ toast("ما قدرت أجهز الصورة. جرّب مرة ثانية"); return; }
+      var name = "crisis-room-" + cur.id + "-" + S.score + ".png";
+      /* 1) المشاركة المباشرة إذا الجهاز يسمح */
+      try {
+        var file = new File([img.blob], name, { type:"image/png" });
+        if(navigator.canShare && navigator.canShare({ files:[file] })){
+          await navigator.share({ files:[file], title:"غرفة الأزمات", text:shareText() });
+          return;
+        }
+      } catch(e){ if(e && e.name === "AbortError") return; }
+      /* 2) حفظ الصورة / شاشة المشاركة في التطبيق */
+      var dl = await getDownloads();
+      if(dl){
+        try { await dl.save({ filename:name, data:img.blob }); toast("تم تجهيز الصورة"); return; }
+        catch(e){ if(e && e.code === "declined") return; }
+      }
+      /* 3) عرض الصورة لحفظها يدوياً */
+      openSheet(img.canvas);
+    } finally {
+      btn.disabled = false; btn.textContent = "شاركها";
+    }
+  }
+
+  /* ===== الأحداث ===== */
+  document.querySelectorAll("[data-go]").forEach(function(b){
+    b.addEventListener("click", function(){ scrollToId(b.getAttribute("data-go")); });
+  });
+  $("#brand").addEventListener("click", function(){ view("home"); });
+  $("#hero-start").addEventListener("click", function(){ openBrief(pickCase().id); });
+  $("#snd").addEventListener("click", function(){ snd.on = !snd.on; try { localStorage.setItem("cr_snd", snd.on ? "1" : "0"); } catch(e){} paintSnd(); });
+  $("#b-back").addEventListener("click", function(){ scrollToId("cases"); });
+  $("#b-start").addEventListener("click", newGame);
+  $("#next").addEventListener("click", nextStep);
+  $("#again").addEventListener("click", newGame);
+  $("#other").addEventListener("click", function(){ scrollToId("cases"); });
+  $("#share").addEventListener("click", shareCard);
+  $("#sheet-close").addEventListener("click", function(){ $("#sheet").hidden = true; });
+  $("#sheet").addEventListener("click", function(e){ if(e.target === this) this.hidden = true; });
+  $("#hud-exit").addEventListener("click", function(){
+    var b = $("#hud-exit");
+    if(b.dataset.sure === "1"){ b.dataset.sure = ""; b.textContent = "خروج"; clearTimeout(exitT); clearAll(); view("home"); return; }
+    b.dataset.sure = "1"; b.textContent = "تأكيد الخروج";
+    exitT = setTimeout(function(){ b.dataset.sure = ""; b.textContent = "خروج"; }, 3000);
+  });
+  document.addEventListener("keydown", function(e){
+    if($("#play").hidden || answered || !S) return;
+    var n = parseInt(e.key, 10);
+    if(n >= 1 && n <= 4 && S.order && S.order[n-1] !== undefined) choose(S.order[n-1], false);
+  });
+
+  /* ===== تشغيل ===== */
+  fillSocial($("#foot-social"));
+  fillSocial($("#connect"));
+  paintSnd();
+  renderHome();
+  renderTime($("#time-home"));
+  renderTime($("#time-brief"));
+  view("home");
+})();
+
+</script>
+
+</body></html>
