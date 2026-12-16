@@ -1,4 +1,9 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
 <title>غرفة الأزمات</title>
 <meta name="claude:search" content="موقع ولعبة تفاعلية بالعربية لمحاكاة أزمات العلاقات العامة. يختار الزائر حالة (تسريب بيانات، حشرة في وجبة مطعم، تغريدات قديمة لسفيرة علامة، عيب في منتج)، ويتخذ أربعة قرارات تحت ضغط عدّاد، ويشوف مؤشرات الثقة والضغط الإعلامي وردود الجمهور، ثم يحصل على بطاقة نتيجة يشاركها كصورة. بمظهر غرفة عمليات داكنة.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -58,7 +63,7 @@ button{font:inherit;color:inherit}
 .frame::after{bottom:-1px;left:-1px;border-right:0;border-top:0}
 
 /* Buttons */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:600;padding:13px 26px;border-radius:4px;border:1px solid var(--line2);background:var(--panel2);cursor:pointer;transition:border-color .15s,transform .15s,background .15s;text-decoration:none}
+.btn{color:var(--fg);display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:600;padding:13px 26px;border-radius:4px;border:1px solid var(--line2);background:var(--panel2);cursor:pointer;transition:border-color .15s,transform .15s,background .15s;text-decoration:none}
 .btn:hover{border-color:var(--info)}
 .btn:focus-visible,.opt:focus-visible,.seg:focus-visible,.navlinks button:focus-visible{outline:2px solid var(--info);outline-offset:2px}
 .btn.primary{background:var(--alarm);border-color:var(--alarm);color:#1a0705}
@@ -250,6 +255,19 @@ button{font:inherit;color:inherit}
 .why{font-size:.92rem;border-top:1px solid var(--line);padding-top:8px}
 .why b{color:var(--ok)}
 
+/* Player name + feedback */
+.namebox{display:grid;gap:6px;margin-top:26px;max-width:440px}
+.namebox label{font-size:.88rem;color:var(--muted)}
+.namebox input{width:100%;font:inherit;font-size:1.05rem;color:var(--fg);background:var(--panel);border:1px solid var(--line2);border-radius:4px;padding:13px 16px;transition:border-color .15s}
+.namebox input::placeholder{color:#5c6877}
+.namebox input:focus{outline:none;border-color:var(--info)}
+.namebox + .hero-cta{margin-top:14px}
+.who-line{font-family:var(--f-display);font-size:1.2rem;font-weight:600;margin-top:-6px}
+.feedback{display:grid;gap:12px;padding:18px;margin-top:14px}
+.feedback h3{font-size:1.15rem}
+.feedback p{color:var(--muted);font-size:.92rem}
+.fb-actions{display:flex;gap:10px;flex-wrap:wrap}
+
 /* Social + owner */
 .nav-ic{display:inline-grid;place-items:center;width:36px;height:36px;color:var(--muted);border-radius:4px;border:1px solid transparent}
 .nav-ic:hover{color:var(--fg);border-color:var(--line2)}
@@ -320,6 +338,8 @@ body.hotbg::after{content:"";position:fixed;inset:0;pointer-events:none;box-shad
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 
+</head>
+<body>
 <div id="app" class="wrap" dir="rtl" lang="ar">
 
   <nav class="nav" id="nav">
@@ -360,6 +380,10 @@ body.hotbg::after{content:"";position:fixed;inset:0;pointer-events:none;box-shad
           <p class="eyebrow mono" style="direction:ltr;text-align:start">CRISIS ROOM · PR SIMULATOR</p>
           <h1 class="hero-title">الأزمة ما تنتظر.<br><em>وش بتسوي؟</em></h1>
           <p class="lede">تخيّل إنك المسؤول عن علامة معروفة، وفجأة العالم كله يتكلم عنها. الناس غاضبة، والصحافة تنتظر، وعندك ثواني تقرر. كل قرار يغيّر مصير السمعة. لعبة سريعة ما تحتاج تكون من أهل العلاقات العامة عشان تحبها.</p>
+          <div class="namebox">
+            <label for="pname">وش ننادي مدير الأزمة؟</label>
+            <input id="pname" type="text" maxlength="16" autocomplete="given-name" placeholder="اكتب اسمك هنا">
+          </div>
           <div class="hero-cta">
             <button class="btn primary" id="hero-start" type="button">ابدأ بحالة عشوائية</button>
             <button class="btn ghost" data-go="cases" type="button">اختر حالتك</button>
@@ -470,6 +494,7 @@ body.hotbg::after{content:"";position:fixed;inset:0;pointer-events:none;box-shad
       <div>
         <article class="card frame" id="card">
           <div class="card-top"><span class="stamp">غرفة الأزمات</span><span id="c-case"></span></div>
+          <p class="who-line" id="c-name" hidden></p>
           <div class="scorewrap">
             <div class="ring">
               <svg viewBox="0 0 120 120" aria-hidden="true">
@@ -494,6 +519,11 @@ body.hotbg::after{content:"";position:fixed;inset:0;pointer-events:none;box-shad
         <p class="small" id="sharehint" style="margin-top:10px">يطلع لك البطاقة كصورة جاهزة تنشرها وين ما تبي.</p>
         <div class="badges" id="badges" hidden></div>
         <div class="nextcase frame" id="nextcase" hidden></div>
+        <div class="feedback frame">
+          <h3>شاركنا رأيك</h3>
+          <p>كيف كانت تجربتك؟ وش عجبك ووش تتمنى نضيفه؟ رأيك يوصل لصانعة الموقع ويطوّر اللعبة.</p>
+          <div class="fb-actions" id="fb-actions"></div>
+        </div>
         <div class="connect frame">
           <p>عجبتك اللعبة؟ صانعتها هيا، وتلقاها هنا:</p>
           <div class="social" id="connect"></div>
@@ -1101,8 +1131,26 @@ CASES.push({
   var OWNER = { name: "هيا", handle: "@thePrhaya" };
   var LI_URL = "https://www.linkedin.com/in/haya-almuzan-04462433b";
   var X_URL = "https://x.com/thePrhaya";
+  /* رابط نموذج الآراء (Google Forms). حطّي الرابط بين علامتي الاقتباس ويظهر زر الاستبيان تلقائياً */
+  var FEEDBACK_URL = "";
   var LI_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9.75h4v11.5H3zM9.5 9.75h3.8v1.6h.06c.53-1 1.84-2.05 3.8-2.05 4.06 0 4.84 2.67 4.84 6.14v5.8h-4v-5.15c0-1.23-.02-2.8-1.7-2.8-1.7 0-1.96 1.33-1.96 2.7v5.25h-4z"/></svg>';
   var X_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.3L5.3 21H2.2l7.3-8.3L2 3h6.4l4.4 5.8zm-1.1 16.2h1.7L7.4 4.7H5.6z"/></svg>';
+  /* اسم اللاعب: يُحفظ في جهازه فقط */
+  var player = { name:"" };
+  function cleanName(v){ return String(v || "").replace(/\s+/g, " ").trim().slice(0, 16); }
+  try { player.name = cleanName(localStorage.getItem("cr_name")); } catch(e){}
+  function fillFeedback(){
+    var box = $("#fb-actions"); if(!box) return;
+    box.innerHTML = "";
+    var site = ""; try { site = location.href.split("#")[0]; } catch(e){}
+    function link(href, label, primary){
+      var a = el("a", "btn" + (primary ? " primary" : ""), label);
+      a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer"; box.appendChild(a);
+    }
+    if(FEEDBACK_URL) link(FEEDBACK_URL, "اكتب رأيك في نموذج قصير", true);
+    link("https://x.com/intent/post?text=" + encodeURIComponent("جربت #غرفة_الأزمات من @thePrhaya ورأيي:\n\n" + site), "قلّه في X", !FEEDBACK_URL);
+    link(LI_URL, "راسلها في لينكدان", false);
+  }
   function fillSocial(box){
     box.innerHTML = "";
     [[LI_URL, LI_SVG, "تلقاني في لينكدان"], [X_URL, X_SVG, "تلقاني في X"]].forEach(function(s){
@@ -1302,8 +1350,8 @@ CASES.push({
     hist.forEach(function(h){ if(caseById(h.id)) wall.appendChild(sampleCard(h, "نتيجتك", "", "")); });
     $("#wall-title").textContent = hist.length ? "نتائجك وأمثلة من البطاقات" : "كذا تبان نتيجتك";
     $("#wall-note").textContent = hist.length
-      ? "بطاقات «مثال توضيحي» من تصميم الموقع، مو لاعبين حقيقيين."
-      : "هذي بطاقات توضيحية من تصميم الموقع، مو لاعبين حقيقيين. نتيجتك الحقيقية تظهر هنا بعد أول لعبة.";
+      ? "البطاقات المكتوب عليها «مثال توضيحي» أمثلة للعرض."
+      : "هذي أمثلة توضيحية للبطاقات. نتيجتك تظهر هنا بعد أول لعبة.";
     EXAMPLES.forEach(function(ex){
       var c = caseById(ex.id); if(!c) return;
       wall.appendChild(sampleCard({ id:ex.id, score:Math.min(ex.score, maxScore(c)) }, "مثال توضيحي", ex.who, ex.note));
@@ -1426,7 +1474,7 @@ CASES.push({
   function showAlert(cb){
     var a = $("#alert"), done = false, t = 0;
     $("#alert-t").textContent = "عاجل: " + cur.name + " في «" + cur.brand + "»";
-    $("#alert-s").textContent = cur.blurb;
+    $("#alert-s").textContent = (player.name ? "الأزمة بدأت يا " + player.name + ". " : "") + cur.blurb;
     a.hidden = false;
     beep(880, .12, "square", .04); setTimeout(function(){ beep(660, .12, "square", .04); }, 180);
     function go(){ if(done) return; done = true; clearTimeout(t); a.hidden = true; a.onclick = null; cb(); }
@@ -1440,7 +1488,7 @@ CASES.push({
     $("#clock").textContent = T(r.t0);
     $("#rc").textContent = "القرار " + (S.round+1) + " من " + cur.rounds.length;
     $("#dtitle").textContent = r.title;
-    $("#dq").textContent = r.q;
+    $("#dq").textContent = (player.name ? (S.round % 2 === 0 ? "يا " + player.name + "، " : player.name + "، ") : "") + r.q;
     $("#after").hidden = true;
     $("#next").hidden = true;
     $("#hud").classList.remove("hot");
@@ -1559,7 +1607,8 @@ CASES.push({
     setBest(cur.id, sc);
     pushHist({ id:cur.id, score:sc });
     $("#c-case").textContent = "ملف: " + cur.name + " «" + cur.brand + "»";
-    $("#rank").textContent = rk.t;
+
+    $("#rank").textContent = (player.name ? player.name + "، " : "") + rk.t;
     $("#rsub").textContent = rk.s;
     $("#score").textContent = sc;
     var arc = $("#arc");
@@ -1701,7 +1750,10 @@ CASES.push({
     txt(sc + "%", cx, cy + 6, "700 150px " + FD, "#e9eef3", "center");
     x.direction = "rtl";
 
-    txt(rk.t, cx, 770, "700 72px " + FD, "#e9eef3", "center");
+    var head = (player.name ? player.name + "، " : "") + rk.t, hs = 72;
+    x.font = "700 " + hs + "px " + FD;
+    while(x.measureText(head).width > 900 && hs > 40){ hs -= 4; x.font = "700 " + hs + "px " + FD; }
+    txt(head, cx, 770, "700 " + hs + "px " + FD, "#e9eef3", "center");
     x.font = "400 34px " + FB;
     wrap(rk.s, 860).forEach(function(l, n){ txt(l, cx, 838 + n*50, "400 34px " + FB, "#8c99a8", "center"); });
 
@@ -1751,6 +1803,7 @@ CASES.push({
     var url = ""; try { url = location.href.split("#")[0]; } catch(e){}
     var t = "نتيجتي في «غرفة الأزمات» (" + cur.name + "): " + S.score + "% — " + S.rank.t + "\nتتفوق عليّ؟ جرّب: " + url;
     if(OWNER.handle) t += "\n" + OWNER.handle;
+    t += "\n#غرفة_الأزمات";
     return t;
   }
 
@@ -1815,6 +1868,14 @@ CASES.push({
   });
 
   /* ===== تشغيل ===== */
+  var pn = $("#pname");
+  pn.value = player.name;
+  pn.addEventListener("input", function(){
+    player.name = cleanName(pn.value);
+    try { localStorage.setItem("cr_name", player.name); } catch(e){}
+  });
+  pn.addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); $("#hero-start").click(); } });
+  fillFeedback();
   fillSocial($("#foot-social"));
   fillSocial($("#connect"));
   paintSnd();
@@ -1825,5 +1886,5 @@ CASES.push({
 })();
 
 </script>
-
-</body></html>
+</body>
+</html>
